@@ -15,6 +15,7 @@ MySQL **8.0.16+**（实测 8.0.46）、InnoDB、`utf8mb4`、严格模式；库�
 | `seed/02_demo.sql` | 独立演示数据：2026-06 基准月（E01–E03）+ 已离职停用职工 E04 | `att_admin` |
 | `seed/03_demo_current_month_calendar.sql` | 可选：补齐当前自然月日历（只补缺、不覆盖），供现场打卡 | `att_admin` |
 | `seed/04_perf_100x12.sql` | A19 性能验证用：100 人 × 2026 全年（装入独立性能库） | `att_admin` |
+| `seed/05_demo_2026_12.sql` | 可选：2026-12 仿真演示数据（当月打卡与申请，供真实时钟下的月历/月报演示） | `att_admin` |
 | `init.sh` | 串起 00→01→02→03→seed/01；可加 `--demo`、`--reset` | 管理员 |
 | `dev_instance.sh` | 本机无管理员凭据时，在 `/tmp` 启动独立 MySQL 实例（127.0.0.1:3307） | 当前 OS 用户 |
 | `tests/` | 约束、种子、权限、写事务、执行计划与性能验证，见 §6 | — |
