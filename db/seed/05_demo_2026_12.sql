@@ -1,6 +1,7 @@
--- seed/05_demo_2026_12.sql — 可选：2026 年 12 月仿真演示数据（打卡 + 申请）
+-- seed/05_demo_2026_12.sql — 可选：2026 年 12 月仿真演示数据（日历 + 打卡 + 申请）
 -- 运行身份：att_admin（写入演示库 attendance）
--- 前置：已执行 seed/02_demo.sql 与 seed/03_demo_current_month_calendar.sql（保证 2026-12 的 31 天日历）
+-- 前置：已执行 seed/01_base.sql 与 seed/02_demo.sql（部门/职工/账号与 2026-06 基准月）
+--       2026-12 日历由本文件自带（只补缺、不覆盖人工调整，便于跨月复用）
 -- 用途：真实时钟（当前 2026-12-28）下展示本月员工日历与月报：
 --   * E01 林青：迟到/早退/缺卡/整日假/缺勤均有；10 日缺下班卡（待审补下班）；
 --                11 日已批整日假；24 日缺上班卡（已批补上班，补后为正常）；
@@ -8,10 +9,20 @@
 --   * E02 周宁：4 日、22 日缺勤；15 日缺下班卡（已批补下班）；25 日迟到并早退；今日尚未打卡。
 --   * E03 陈雨：16 日已批整日假；22 日缺上班卡（待审补上班）；今日已打上班卡。
 --   * 其余历史工作日为正常双卡（含少量迟到/早退），周末不打卡。
--- 幂等：punch 按唯一键 (employee_id, work_date, direction) IGNORE；申请固定 id 91xx IGNORE。
+-- 幂等：日历只补缺（INSERT IGNORE）；punch 按唯一键 (employee_id, work_date, direction) IGNORE；
+--       申请固定 id 91xx IGNORE。可重复执行。
 -- 说明：仅在独立演示/测试库使用；写入前请确认该月尚无别的演示/现场数据。
 SET NAMES utf8mb4;
 SET time_zone = '+08:00';
+
+-- 2026-12 工作日历（周一至周五 1，周末 0），只补缺
+INSERT IGNORE INTO `work_calendar` (`work_date`, `is_workday`, `note`)
+WITH RECURSIVE `days` AS (
+  SELECT DATE('2026-12-01') AS `d`
+  UNION ALL
+  SELECT DATE_ADD(`d`, INTERVAL 1 DAY) FROM `days` WHERE `d` < DATE('2026-12-31')
+)
+SELECT `d`, IF(WEEKDAY(`d`) < 5, 1, 0), NULL FROM `days`;
 
 INSERT IGNORE INTO `punch` (`employee_id`, `work_date`, `direction`, `punched_at`) VALUES
   (1, '2026-12-01', 'IN',  '2026-12-01 08:55:00'),
