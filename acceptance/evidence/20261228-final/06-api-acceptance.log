@@ -1,0 +1,264 @@
+=== T1 会话与基准月（A15 待审） ===
+PASS  [A15] 未登录 GET /session -> 401 SESSION_EXPIRED
+PASS  [A15] 登录缺少 Origin -> 403
+PASS  [A15] 错误口令 -> 401 INVALID_CREDENTIALS
+PASS  [A15] 停用账号登录 -> 401 INVALID_CREDENTIALS
+PASS  [A15] 管理员登录成功
+PASS  [A15] Set-Cookie 属性 HttpOnly/SameSite=Lax/Path=/
+PASS  [A15] e01 登录字段
+PASS  [A15] GET /session 字段与登录一致
+PASS  [A15] A15 待审 E01 行
+PASS  [A15] A15 待审 E02 行
+PASS  [A15] A15 待审 E03 行（零分母 null）
+PASS  [A15] A16 月报不含 E04
+PASS  [A15] A15 待审合计
+PASS  [A15] A15 截止日 2026-06-12
+PASS  [A15] 职工自有月报仅本人一行
+PASS  [A15] 月历 30 天
+PASS  [A15] 月历 2026-06-07 = OUTSIDE
+PASS  [A15] 月历 2026-06-08 = NORMAL
+PASS  [A15] 月历 2026-06-09 = ABNORMAL
+PASS  [A15] 月历 2026-06-10 = MISSING
+PASS  [A15] 月历 2026-06-11 = LEAVE
+PASS  [A15] 月历 2026-06-12 = ABSENT
+PASS  [A15] 月历 2026-06-13 = REST
+PASS  [A15] 月历 2026-06-15 = FUTURE
+PASS  [A15] 月历 2026-06-30 = FUTURE
+PASS  [A15] 6/9 迟到 5 早退 10
+PASS  [A15] 6/10 缺下班卡
+PASS  [A15] 6/12 缺勤可申请补卡
+PASS  [A15] 6/15 未来工作日仅可请假
+PASS  [A15] 6/8 正常双卡
+PASS  [A15] 日详情含申请历史（6/10）
+PASS  [A15] 日详情原始卡字段
+PASS  [A15] 6/11 已批假详情
+PASS  [A15] 管理员月历缺 employee_id -> 422
+PASS  [A15] 管理员月历不存在职工 -> 404
+PASS  [A15] E03 6/15 入职前 OUTSIDE、6/15 起 FUTURE
+PASS  [A15] 管理员可查指定职工日详情
+PASS  [A15] 职工查他人月历 -> 403
+PASS  [A15] 职工查他人日详情 -> 403
+PASS  [A15] 职工查他人申请 -> 403
+PASS  [A15] 职工查他人月报 -> 403
+PASS  [A15] 职工按部门查月报 -> 403
+
+=== T2 A16 筛选 ===
+PASS  [A16] 研发部筛选只有 E03（E02 未丢失）
+PASS  [A16] 运营部筛选含 E01/E02
+PASS  [A16] 单人筛选 E02
+
+=== T3 A15 批准补卡后 ===
+PASS  [A15] 待审队列含基准申请 #1
+PASS  [A15] 批准申请 #1
+PASS  [A15] 重复审批 -> 409 ALREADY_HANDLED
+PASS  [A15] 6/10 批准后：原始 OUT 仍空、有效 OUT=18:01 来自 FIX 申请 1
+PASS  [A15] 数据库 punch 未新增 6/10 下班卡
+PASS  [A15] 批准后 E01 = 75%，N2 M0 A1
+PASS  [A15] 批准后全体 = 33.33%（不平均个人百分比）
+
+=== T4 A04 日历 ===
+PASS  [A04] 日历接口 30 天无缺失
+PASS  [A04] 重复初始化 created=0 kept=30
+PASS  [A04] 调整未来周日为工作日
+PASS  [A04] 再次初始化保留人工调整
+PASS  [A04] 人工调整已保留（6/14 工作日+说明）
+PASS  [A04] 调整过去日期 -> 422
+PASS  [A04] 调整缺少说明 -> 422 INVALID_FIELD
+PASS  [A04] 把未来周日调回休息
+PASS  [A04] 普通登录可读日历
+PASS  [A04] 缺日历月历 -> 409 带缺失日期
+PASS  [A04] 缺日历月报 -> 409 带缺失日期
+PASS  [A04] 缺日历日详情 -> 409
+PASS  [A04] 相邻完整日期仍可查
+PASS  [A04] 日历接口列出 missing_dates
+PASS  [A04] 初始化补齐 created=1 kept=29
+PASS  [A04] 补齐后月报恢复可查（75%）
+
+=== T5 A10 请假与打卡（e02，今日 2026-06-16 工作日） ===
+PASS  [A10] 今日可操作项含打卡与请假
+PASS  [A10] 今日整日假提交成功
+PASS  [A10] 待审整日假阻止打卡
+PASS  [A10] 同日已有待审申请再请假 -> 409
+PASS  [A10] 撤回本人待审申请
+PASS  [A10] 撤回后允许打卡 IN
+PASS  [A10] 已有原始卡再请假 -> 409
+PASS  [A10] 打卡传自选时间字段 -> 422 INVALID_FIELD
+PASS  [A10] 同一秒打 OUT 违反严格先后 -> 422 INVALID_TIME_ORDER
+PASS  [A10] 时钟前进后可打 OUT
+
+=== T6 A02 建档与重试 ===
+PASS  [A02] 重复用户名建档 -> 409
+PASS  [A02] 首次失败两表无残留
+PASS  [A02] 合法重试建档成功
+PASS  [A02] 重试后名册新增一条且字段完整
+PASS  [A02] 重复工号 -> 409 DUPLICATE_EMPLOYEE_NO
+PASS  [A02] 新建职工可登录且姓名原样保存（单引号）
+PASS  [A02] 创建 E91 边界甲
+PASS  [A02] 创建 E92 边界乙
+PASS  [A02] 创建 E93 边界丙
+PASS  [A02] 创建 E94 边界丁
+PASS  [A02] 创建 E95 补卡测试
+PASS  [A02] 创建 E96 双缺测试
+PASS  [A02] 创建 E97 登记测试
+PASS  [A02] 创建 E98 多次驳回测试
+
+=== T7 A05 在职边界/离职登记/休息日 ===
+PASS  [A05] 登记未来最后在职日
+PASS  [A05] 首版不允许改已登记离职日 -> 422
+PASS  [A05] 创建 E99 供离职日早于入职日测试
+PASS  [A05] 离职日早于入职日 -> 422
+PASS  [A05] E91 2026-06-15 = OUTSIDE
+PASS  [A05] E91 2026-06-16 = ABSENT
+PASS  [A05] E91 2026-06-19 = ABSENT
+PASS  [A05] E91 2026-06-20 = OUTSIDE
+PASS  [A05] E91 2026-06-22 = OUTSIDE
+PASS  [A05] E91 月报在职交集 5 天（6/16-6/19 共 4 个工作日）
+PASS  [A05] E92 提交未来整日假
+PASS  [A05] E92 未来整日假批准
+PASS  [A05] 离职日早于已批假 -> 409 且提示冲突日期
+PASS  [A05] 冲突时离职日未被修改
+PASS  [A05] 休息日打卡 -> 422 NOT_WORKDAY
+PASS  [A05] 入职前打卡 -> 422 NOT_EMPLOYED
+
+=== T8 A11 未来假与改休/跨日批准 ===
+PASS  [A11] E94 提交 6/17 未来整日假
+PASS  [A11] 有待审假时改休 -> 409 REQUEST_CONFLICT
+PASS  [A11] 跨日后待审假当天暂记缺勤
+PASS  [A11] 跨日批准已结束日的待审假
+PASS  [A11] 批准后 6/17 = LEAVE
+PASS  [A11] 批准后月报 D 减 1、A 减 1、L 增 1
+
+=== T9 A06/A07/A08 打卡规则 ===
+PASS  [A06] A06 09:00:00 IN
+PASS  [A06] A06 18:00:00 OUT，当日 0/0
+PASS  [A06] A06 6/15 次日 NORMAL 0/0
+PASS  [A06] A06 09:00:01 IN
+PASS  [A06] A06 17:59:59 OUT，迟到早退各 1 分
+PASS  [A06] A06 6/18 = ABNORMAL 1/1
+PASS  [A07] A07 先打 OUT 成功
+PASS  [A07] A07 OUT 后 IN 被拒（409）
+PASS  [A07] A07 伪造时间字段 -> 422
+PASS  [A07] A07 次日 6/19 缺上班卡
+PASS  [A08] A08 并发重复打卡仅一条成功
+PASS  [A08] A08 日详情仅一条 IN 且时间一致
+
+=== T10 A09 日界与月底切月 ===
+PASS  [A09] A09 6/29 23:59:59 无卡 = TODAY
+PASS  [A09] A09 当天不计入月报（截止 6/28）
+PASS  [A09] A09 次日 00:00 6/29 = ABSENT
+PASS  [A09] A09 月底切月后 6/29 记缺勤、6 月不漏不重（截止 6/30，W=17）
+PASS  [A09] A09 7 月缺日历月历 -> 409 CALENDAR_INCOMPLETE
+PASS  [A09] 7 月缺日历月报 -> 409 且返回整月缺失日期
+PASS  [A09] 初始化 2026-07 日历 created=31 kept=0
+PASS  [A09] 日历补齐后未来月月报：cutoff 为空、全员 0 且比率为 null
+
+=== T11 A03 权限与禁用 ===
+PASS  [A03] 职工调用审批 -> 403
+PASS  [A03] 准备他人待审申请（E92 6/24）
+PASS  [A03] 撤回他人申请 -> 404 且不泄露存在性
+PASS  [A03] 他人申请未被撤回
+PASS  [A03] 管理员禁用 E90 账号
+PASS  [A03] 禁用后旧会话 GET /session -> 401 SESSION_EXPIRED
+PASS  [A03] 禁用后登录 -> 401 INVALID_CREDENTIALS
+PASS  [A03] 禁用后旧 Cookie 仍被拒
+PASS  [A03] 禁用不改变历史应到/月报
+PASS  [A03] 重新启用账号
+PASS  [A03] 重新启用不恢复旧会话
+PASS  [A03] 重新启用后重新登录成功
+
+=== T12 A18 退出/CSRF/文本原样 ===
+PASS  [A18] 退出成功 data=null 且清 Cookie
+PASS  [A18] 退出后重用旧 Cookie -> 401
+PASS  [A18] 缺少 CSRF 标识提交 -> 403
+PASS  [A18] 错误 CSRF 标识 -> 403
+PASS  [A18] 含尖括号/引号的理由提交成功
+PASS  [A18] 理由按原义保存并返回
+
+=== T13 A12 驳回/重提/原始卡不可补 ===
+PASS  [A12] E95 6/18 缺勤可申请补卡
+PASS  [A12] 提交 FIX_IN 6/18 09:00
+PASS  [A12] 同日同向重复提交 -> 409
+PASS  [A12] 无意见驳回 -> 422
+PASS  [A12] 带意见驳回成功
+PASS  [A12] 旧申请仍可查
+PASS  [A12] 驳回后可按规则重提
+PASS  [A12] 日详情保留各次申请（2 条）且待审阻止再申请同向
+PASS  [A12] E95 在 6/22 打上班卡
+PASS  [A12] 已有原始卡方向不能补卡 -> 409
+
+=== T14 A14 并发审批与撤回 / 失败回滚 ===
+PASS  [A14] A14 并发审批/撤回只有一个成功
+PASS  [A14] A14 终态唯一且只有一个处理人
+PASS  [A14] 准备回滚测试申请
+PASS  [A14] 事务内失败返回 500（不半生效）
+PASS  [A14] 失败后申请仍 PENDING 且无处理信息
+
+=== T15 A13 双缺分别补卡 ===
+PASS  [A13] A13 双缺分别提交 FIX_IN 10:00 / FIX_OUT 09:00
+PASS  [A13] A13 先批 FIX_IN
+PASS  [A13] A13 再批 FIX_OUT 因时间顺序失败 409
+PASS  [A13] A13 失败的 FIX_OUT 仍待审
+PASS  [A13] A13 有效 IN 保留，仍缺 OUT
+PASS  [A13] A13 驳回冲突申请
+PASS  [A13] A13 改 11:00 重提 FIX_OUT
+PASS  [A13] A13 批准 11:00 补下班卡
+PASS  [A13] A13 最终 6/19 = ABNORMAL（迟到 60、早退 420）
+
+=== T16 A17 多次驳回 + 批准 + 原始卡 ===
+PASS  [A17] A17 6/24 打原始 IN 09:00
+PASS  [A17] A17 6/24 FIX_OUT 18:00:00 驳回
+PASS  [A17] A17 6/24 FIX_OUT 18:05:00 驳回
+PASS  [A17] A17 6/24 FIX_OUT 18:10:00 批准
+PASS  [A17] A17 日详情保留 3 次申请，终态计数一次
+PASS  [A17] A17 E98 月报守恒，6/24 只计一次
+PASS  [A17] 全体每行与合计满足守恒式
+
+=== T17 契约补充/分页/校验 ===
+PASS  [契约] 分页 size 上限 100 -> 422
+PASS  [契约] 分页 page 从 1 起 -> 422
+PASS  [契约] 人员分页形状
+PASS  [契约] 申请列表默认分页 20 且字段完整
+PASS  [契约] 申请列表 size=1 生效
+PASS  [契约] 未知查询参数 -> 422
+PASS  [契约] 未知请求字段 -> 422
+PASS  [契约] 新增部门
+PASS  [契约] 部门重名 -> 409
+PASS  [契约] 部门列表为数组且含新增
+PASS  [契约] 非法 month -> 422
+PASS  [契约] 非法 date -> 422
+PASS  [契约] 非法 department_id -> 422
+
+=== T18 A16 全月已批假 D=0 ===
+PASS  [A16] 初始化 2026-08 日历（供整月假）
+PASS  [A16] 创建 E77（2026-06-08 入职，用于整月假）
+PASS  [A16] E77 整月 21 个工作日全部批准整日假
+PASS  [A16] 全月已批假：D=0 -> complete_rate 为 null
+
+=== T19 A18 日志敏感值（全量日志） ===
+PASS  [A18] 服务日志不含敏感值/正文：Admin@12345
+PASS  [A18] 服务日志不含敏感值/正文：Emp@123456
+PASS  [A18] 服务日志不含敏感值/正文：Test@123456
+PASS  [A18] 服务日志不含敏感值/正文：X-CSRF-Token
+PASS  [A18] 服务日志不含敏感值/正文：attendance_session
+PASS  [A18] 服务日志不含敏感值/正文：测试 <b>标签</b>
+
+=== SUMMARY ===
+  A02: pass=14 fail=0
+  A03: pass=12 fail=0
+  A04: pass=16 fail=0
+  A05: pass=16 fail=0
+  A06: pass=6 fail=0
+  A07: pass=4 fail=0
+  A08: pass=2 fail=0
+  A09: pass=8 fail=0
+  A10: pass=10 fail=0
+  A11: pass=6 fail=0
+  A12: pass=10 fail=0
+  A13: pass=9 fail=0
+  A14: pass=5 fail=0
+  A15: pass=49 fail=0
+  A16: pass=7 fail=0
+  A17: pass=7 fail=0
+  A18: pass=12 fail=0
+  契约: pass=13 fail=0
+total=206 pass=206 fail=0

@@ -1,0 +1,24 @@
+验收时间: 2026-12-28T15:03:17+08:00
+OS: Linux 5.15.0-41-generic
+g++: g++ (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+MySQL: mysql  Ver 8.0.46-0ubuntu0.22.04.6 for Linux on x86_64 ((Ubuntu))
+隔离实例: 127.0.0.1:3317（数据目录 /tmp/att-acceptance-mysql）
+服务端口: API 18181 / 性能 18182
+------------------------------
+build (make -C backend)        PASS 
+backend binary sha256: b081005a13af9f10
+web/dist/index.html mtime: 2026-12-28 14:57:58.885234898 +0800
+web/src newer than dist: 0
+frontend dist exists           PASS 2026-12-28 14:57:58.885234898 +0800
+db init + demo seed            PASS 
+db/tests/run_all.sh            PASS 种子28/约束63/权限16/写事务3
+load perf data (100x12)        PASS 
+EXPLAIN plans (perf db)        PASS 
+private servers started        PASS api=18181 perf=18182 idle=18183
+API acceptance                 PASS total=206 pass=206 fail=0
+A01 restart persistence        PASS 
+A19 perf (p19 <= 1s)           PASS rows=100 cutoff=2026-06-30 min=0.0248s median=0.0277s mean=0.0282s p19=0.0323s max=0.0339s
+session idle expiry            PASS total=6 pass=6 fail=0
+UI acceptance (A20)            PASS total=36 pass=36 fail=0
+==============================
+RESULT: ALL PASS

@@ -1,0 +1,12 @@
+== 重建性能库 attendance_perf（DROP DATABASE + CREATE DATABASE）
+== 表与视图
+== 基础管理员与 100×12 合成数据
+== 为 att_app 授予与 attendance 相同的表级权限
+employees	100
+calendar	365
+workdays	261
+punches	51385
+raw_days	25828
+requests	543
+approved_days	543
+完成：性能库 attendance_perf 已就绪（连接 127.0.0.1:3317）。
