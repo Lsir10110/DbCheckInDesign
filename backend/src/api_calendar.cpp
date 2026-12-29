@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "errors.hpp"
+#include "holidays.hpp"
 #include "util.hpp"
 
 namespace att {
@@ -76,11 +77,16 @@ void Api::handle_calendar_init(const httplib::Request& req, httplib::Response& r
       for (const auto& row : r.rows) existing.insert(row[0].value_or(""));
     }
 
+    // docs/02 R1：内置节假日数据优先（isOffDay=false 为调休上班），无记录回退周末规则；
+    // 该年数据缺失或无法解析时整年回退，load_holiday_year 会记警告。已有行只保留、不覆盖。
+    const int year = std::stoi(month.substr(0, 4));
+    const HolidayYear holiday_year = load_holiday_year(cfg_.holiday_dir, year);
+
     uint64_t created = 0;
     uint64_t kept = static_cast<uint64_t>(existing.size());
     for (const std::string& date : month_dates(month)) {
       if (existing.find(date) != existing.end()) continue;
-      const bool workday = weekday_of(date) < 5;
+      const bool workday = default_is_workday(date, holiday_year);
       // 使用 INSERT IGNORE 处理并发初始化时的唯一键竞争；只补缺，不覆盖人工调整。
       Statement ins(db,
                     "INSERT IGNORE INTO work_calendar (work_date, is_workday, note) "

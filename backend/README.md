@@ -30,6 +30,7 @@ printf '你的口令\n' | backend/build/hash_password        # 或 backend/build
 | 模块 | 职责 |
 |---|---|
 | `util.*` / `config.*` | 北京时间/日期/字符串/随机与常量时间比较；环境变量配置与测试时钟 |
+| `holidays.*` | 离线年度节假日数据（`data/holidays/YYYY.json`）读取与校验；日历初始化的默认判定（docs/02 R1） |
 | `db.*` | MySQL 连接、预处理语句（全部参数绑定）、结果读取、事务与只读快照回滚 |
 | `password.*` | libargon2 的 Argon2id 编码与校验 |
 | `model.*` / `rules.*` | DTO 与 JSON 映射；**R1–R5 唯一判定实现**（月历、日详情、审批与月报共用） |
@@ -50,6 +51,7 @@ SQL 只出现在 `api_*.cpp` 的数据访问处；HTTP 层不拼 SQL，业务判
 | `ATTENDANCE_DB_NAME` / `ATTENDANCE_DB_USER` | `attendance` / `att_app` | 库名与运行账号（`att_app` 最小权限） |
 | `ATTENDANCE_DB_PASSWORD` | 空 | 运行账号口令 |
 | `ATTENDANCE_WEB_ROOT` | `web/dist` | 静态资源目录；不存在时 API 仍可用，前端返回 404 |
+| `ATTENDANCE_HOLIDAY_DIR` | `data/holidays` | 日历初始化使用的年度节假日数据目录（相对启动工作目录）；目录/年份文件缺失或解析失败时该年回退周末规则并记 `[warn]` |
 | `ATTENDANCE_ENV` | `prod` | `prod` / `test`；仅 `test` 接受测试时钟与时钟文件 |
 | `ATTENDANCE_TEST_NOW` | 空 | `test` 环境固定时间，`YYYY-MM-DDTHH:MM:SS+08:00` |
 | `ATTENDANCE_TEST_NOW_FILE` | 空 | 每次请求读取该文件的时间（可运行时改时，无需重启；内容 `REAL` 切回系统时钟） |
@@ -99,10 +101,12 @@ ATTENDANCE_WEB_ROOT=web/dist ./backend/build/attendance-server
 - 所有 SQL 值使用预处理参数绑定；访问日志只记录方法、路径、状态码，不记录请求体、Cookie、令牌、口令、申请理由。
 - 事务与锁顺序（`account → employee → calendar date → request`；写事务 READ COMMITTED，审批后以 `status='PENDING'` 条件更新并校验影响行数）；
   月报/月历/日详情使用只读一致性快照（REPEATABLE READ）。
+- 日历初始化（`POST /calendar/init`）：按 docs/02 R1 逐日取默认值——年度数据有记录按 `isOffDay`（放假日休息、调休补班日工作），无记录按周一至周五工作/周末休息，年份文件缺失或无法解析时整年回退周末规则并在 stderr 记 `[warn]`；自动写入行 `note=NULL`，只补缺、不覆盖已有行；不缓存数据文件，替换 `data/holidays/` 后无需重启。
 - 构造细节：数据库连接每次请求独立建立、`SET time_zone='+08:00'`、`utf8mb4`、`READ COMMITTED`；启动时探测数据库，失败只告警不退出（请求返回 503 `DB_UNAVAILABLE`）。
 
 ## 6. 测试与验证
 
+- 节假日初始化自测：`backend/tests/holiday_test.py`（对应 docs/06 A21 的后端部分：2027-01、2026-10、无数据年份 2099-01、重复初始化保留人工调整/只补缺；36 项断言）。用法同 api_test，额外要求测试月份未初始化（或提供 `ATTENDANCE_TEST_DB_*` 由脚本清理）。
 - 自动化 API 自测：`backend/tests/api_test.py`（Python 3，标准库），覆盖 docs/06 A02–A18 的主要接口/规则路径和并发/边界（286 项断言）。
   详见 [VERIFICATION.md](VERIFICATION.md)。它要求：服务以 `ATTENDANCE_ENV=test` + `ATTENDANCE_TEST_NOW_FILE` 启动，目标库为刚执行过 `db/init.sh --reset --demo` 的演示库，且脚本与控制端共用同一 `ATTENDANCE_BASE_URL`、`ATTENDANCE_CLOCK_FILE`（可选提供 `ATTENDANCE_TEST_DB_*` 以执行“缺一天日历”用例）。
 - A19 端到端性能（100 人 × 12 月数据，`attendance_perf`）：同数据集上 HTTP 月报 20 次，升序第 19 个 **0.4976 s**（中位 0.2069 s），目标 ≤ 1 s。详见 VERIFICATION.md。

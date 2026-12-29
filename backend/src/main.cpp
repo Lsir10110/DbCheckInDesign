@@ -1,4 +1,5 @@
 #include <exception>
+#include <filesystem>
 #include <iostream>
 #include <string>
 
@@ -24,13 +25,22 @@ int main() {
       std::cerr << "[startup] 警告：数据库连接失败：" << e.what() << "\n";
     }
 
+    {
+      std::error_code ec;
+      if (!std::filesystem::is_directory(cfg.holiday_dir, ec)) {
+        std::cerr << "[startup] 警告：节假日数据目录不存在：" << cfg.holiday_dir
+                  << "（日历初始化将按周末规则回退）\n";
+      }
+    }
+
     att::Api api(cfg);
     httplib::Server svr;
     api.register_routes(svr);
 
     std::cerr << "[startup] 职工考勤后端 " << cfg.bind_addr << ":" << cfg.port
               << " env=" << cfg.env << " db=" << cfg.db_host << ":" << cfg.db_port << "/"
-              << cfg.db_name << " web_root=" << cfg.web_root << "\n";
+              << cfg.db_name << " web_root=" << cfg.web_root
+              << " holiday_dir=" << cfg.holiday_dir << "\n";
 
     if (!svr.bind_to_port(cfg.bind_addr, cfg.port)) {
       std::cerr << "[startup] 无法监听 " << cfg.bind_addr << ":" << cfg.port << "\n";

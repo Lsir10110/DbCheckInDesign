@@ -41,6 +41,7 @@ Config load_config_from_env() {
   c.db_user = env_or("ATTENDANCE_DB_USER", "att_app");
   c.db_password = env_or("ATTENDANCE_DB_PASSWORD", "");
   c.web_root = env_or("ATTENDANCE_WEB_ROOT", "web/dist");
+  c.holiday_dir = env_or("ATTENDANCE_HOLIDAY_DIR", "data/holidays");
   c.env = env_or("ATTENDANCE_ENV", "prod");
   c.cookie_secure = env_or("ATTENDANCE_COOKIE_SECURE", "0") == "1";
   c.session_idle_minutes = env_int_or("ATTENDANCE_SESSION_IDLE_MINUTES", 30);

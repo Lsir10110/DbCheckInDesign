@@ -15,6 +15,7 @@ struct Config {
   std::string db_password;
 
   std::string web_root = "web/dist";
+  std::string holiday_dir = "data/holidays";
   std::string env = "prod";
   bool cookie_secure = false;
   int session_idle_minutes = 30;
