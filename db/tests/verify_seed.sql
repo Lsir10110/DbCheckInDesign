@@ -29,9 +29,15 @@ INSERT INTO `seed_checks` (`label`, `expected`, `actual`) VALUES
   ('calendar: 2026-06 rows', '30',
     (SELECT CAST(COUNT(*) AS CHAR) FROM work_calendar
       WHERE work_date >= '2026-06-01' AND work_date < '2026-07-01')),
-  ('calendar: 2026-06 workdays', '22',
+  ('calendar: 2026-06 workdays', '21',
     (SELECT CAST(COUNT(*) AS CHAR) FROM work_calendar
       WHERE work_date >= '2026-06-01' AND work_date < '2026-07-01' AND is_workday = 1)),
+  ('calendar: 2026-06-19 端午休息（note NULL）', '0|1',
+    (SELECT CONCAT_WS('|', CAST(is_workday AS CHAR), CAST(note IS NULL AS CHAR))
+       FROM work_calendar WHERE work_date = '2026-06-19')),
+  ('calendar: 2026-06-22 周一工作（note NULL）', '1|1',
+    (SELECT CONCAT_WS('|', CAST(is_workday AS CHAR), CAST(note IS NULL AS CHAR))
+       FROM work_calendar WHERE work_date = '2026-06-22')),
   ('calendar: 2026-06 default notes all NULL', '30',
     (SELECT CAST(COUNT(*) AS CHAR) FROM work_calendar
       WHERE work_date >= '2026-06-01' AND work_date < '2026-07-01' AND note IS NULL)),
@@ -86,7 +92,7 @@ INSERT INTO `seed_checks` (`label`, `expected`, `actual`) VALUES
   ('r5 material: E01/E02 workdays 6/8–6/12', '5',
     (SELECT CAST(COUNT(*) AS CHAR) FROM work_calendar
       WHERE is_workday = 1 AND work_date >= '2026-06-08' AND work_date <= '2026-06-12')),
-  ('r5 material: E03 workdays from 6/15 to month end', '12',
+  ('r5 material: E03 workdays from 6/15 to month end', '11',
     (SELECT CAST(COUNT(*) AS CHAR) FROM work_calendar
       WHERE is_workday = 1 AND work_date >= '2026-06-15' AND work_date < '2026-07-01')),
   ('r5 material: E04 not in 2026-06 report', '0',

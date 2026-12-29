@@ -11,12 +11,15 @@
 --   e04   / Emp@123456   （职工 E04 赵岑，运营部，2025-11-03 入职，2026-05-31 最后在职，账号停用）
 --
 -- 基准月口径（docs/06 §1，测试时钟 2026-06-13 10:00:00）：
---   * 2026-06 整月周一至周五为工作日，共 30 行日历、22 个工作日（6/8–6/12 为第 2 个完整工作周）。
+--   * 2026-06 整月按内置 2026 节假日数据初始化：共 30 行日历、21 个工作日；
+--     6/19（周五）端午节休息，6/20–21 为周末，其余周一至周五工作（6/8–6/12 为第 2 个完整工作周）。
+--     E03 6/15–6/30 在职区间内共 11 个工作日（6/19 不计）。
 --   * E01 原始卡：6/8 09:00/18:00；6/9 09:05/17:50；6/10 08:55 上班、无下班。
 --   * E01 申请：6/10 FIX_OUT 18:01 待审；6/11 LEAVE 已批准。
 --   * E02、E03 无卡无申请；E04 与 6 月无在职交集、不进入 6 月月报。
---   * 预期（待审/批准后）：E01 W5 L1 N1→2 B1 M1→0 A1 D4 P2→3 50.00%→75.00%；
---     E02 0.00%；E03 零分母 null；全体 22.22%→33.33%。
+--   * 基准截止 2026-06-12 之前的工作日与节假日无关，故预期不变（待审/批准后）：
+--     E01 W5 L1 N1→2 B1 M1→0 A1 D4 P2→3 50.00%→75.00%；E02 0.00%；
+--     E03 零分母 null；全体 22.22%→33.33%。
 
 SET NAMES utf8mb4;
 SET time_zone = '+08:00';
@@ -41,14 +44,18 @@ INSERT INTO `account` (`id`, `username`, `password_hash`, `role`, `employee_id`,
   (4, 'e03', '$argon2id$v=19$m=65536,t=2,p=1$3tY0q45jhF6jxGTCUcEalg$qDucyDmO+Kc0XAztfsQ6InSu4u/u0SSZimB1oSTXJDM', 'EMPLOYEE', 3, 1),
   (5, 'e04', '$argon2id$v=19$m=65536,t=2,p=1$h3x3ougteGTSoc1en0TJ+A$Nq20IMnBUa6QP6JNc0bUh+JFg3y+ZRy026He0V4fnJg', 'EMPLOYEE', 4, 0);
 
--- 2026-06 整月日历：周一至周五工作（默认，无说明）
+-- 2026-06 整月日历：按内置节假日数据（docs/02 R1），6/19 端午休息；其余日期按周末规则。
+-- 自动初始化行 note 一律为 NULL；共 21 个工作日。
 INSERT INTO `work_calendar` (`work_date`, `is_workday`, `note`)
 WITH RECURSIVE `days` AS (
   SELECT DATE('2026-06-01') AS `d`
   UNION ALL
   SELECT DATE_ADD(`d`, INTERVAL 1 DAY) FROM `days` WHERE `d` < DATE('2026-06-30')
 )
-SELECT `d`, IF(WEEKDAY(`d`) < 5, 1, 0), NULL FROM `days`;
+SELECT `d`,
+       IF(`d` = DATE('2026-06-19'), 0, IF(WEEKDAY(`d`) < 5, 1, 0)),
+       NULL
+FROM `days`;
 
 -- E01 原始卡：6/8、6/9 双卡，6/10 仅上班卡
 INSERT INTO `punch` (`id`, `employee_id`, `work_date`, `direction`, `punched_at`) VALUES

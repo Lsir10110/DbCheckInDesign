@@ -15,7 +15,8 @@
 SET NAMES utf8mb4;
 SET time_zone = '+08:00';
 
--- 2026-12 工作日历（周一至周五 1，周末 0），只补缺
+-- 2026-12 工作日历（周一至周五 1，周末 0），只补缺。
+-- 按 data/holidays/2026.json，2026-12 没有任何节假日/调休记录，故按周末规则即可（与 docs/02 R1 一致）。
 INSERT IGNORE INTO `work_calendar` (`work_date`, `is_workday`, `note`)
 WITH RECURSIVE `days` AS (
   SELECT DATE('2026-12-01') AS `d`

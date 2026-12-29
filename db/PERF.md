@@ -8,11 +8,12 @@
 
 - MySQL 8.0.46（Ubuntu 22.04），InnoDB，`utf8mb4_0900_ai_ci`，严格模式，默认参数未调优。
 - 独立测试实例 `127.0.0.1:3307`，性能库 `attendance_perf`，与 `attendance` 演示库隔离。
-- 数据由 `db/tests/load_perf.sh` 创建并装载（脚本见 `db/seed/04_perf_100x12.sql`）：
+- 数据由 `db/tests/load_perf.sh` 创建并装载（脚本见 `db/seed/04_perf_100x12.sql`；日历按 docs/02 R1 内置 2026 节假日数据生成）：
   - 3 个部门、100 名职工（P001–P100，2025-01-01 入职，无离职日）；
-  - 2026-01-01 至 2026-12-31 共 365 行日历，其中 261 个工作日；
-  - 51,385 条 `punch`（每人每工作日双卡，按哈希跳过已批假/缺下班卡日）；
-  - 25,828 行 `v_raw_day`、543 条 `attendance_request`（约各 1/97 为已批 `LEAVE` 与已批 `FIX_OUT`）、543 行 `v_approved_day`。
+  - 2026-01-01 至 2026-12-31 共 365 行日历，其中 248 个工作日（已扣除法定节假日、计入调休补班）；
+  - 48,826 条 `punch`（每人每工作日双卡，按哈希跳过已批假/缺下班卡日）；
+  - 24,542 行 `v_raw_day`、516 条 `attendance_request`（约各 1/97 为已批 `LEAVE` 与已批 `FIX_OUT`）、516 行 `v_approved_day`。
+- 2026-12-29 按节假日日历规则更新性能数据后复测（下文耗时与计划均为更新后的数据）。
 - 每一步插入均成功；入库耗时约 2.8 秒（`load_perf.sh` 全流程）。
 
 ## 被测查询（月报取数路径）
@@ -44,15 +45,15 @@ ORDER BY e.id, c.work_date;
 
 | 统计项 | 秒 |
 |---|---:|
-| 最小 | 0.1358 |
-| 中位数 | 0.1453 |
-| 平均 | 0.1490 |
-| 升序第 19 个（20 次） | **0.1837** |
-| 最大 | 0.1919 |
+| 最小 | 0.1272 |
+| 中位数 | 0.1327 |
+| 平均 | 0.1338 |
+| 升序第 19 个（20 次） | **0.1425** |
+| 最大 | 0.1440 |
 
-20 次原始值（按执行顺序）：`0.1506, 0.1402, 0.1425, 0.1477, 0.1474, 0.1382, 0.1391, 0.1363, 0.1552, 0.1837, 0.1431, 0.1398, 0.1382, 0.1919, 0.1471, 0.1435, 0.1358, 0.1567, 0.1553, 0.1489`。
+20 次原始值（按执行顺序）：`0.1383, 0.1303, 0.1412, 0.1326, 0.1291, 0.1329, 0.1302, 0.1425, 0.1320, 0.1298, 0.1340, 0.1313, 0.1272, 0.1276, 0.1337, 0.1368, 0.1367, 0.1440, 0.1304, 0.1347`。
 
-结论：在 100 人 × 12 个月规模下，数据库取数第 19 次耗时约 **0.184 秒**，距 1 秒目标有约 5 倍余量。
+结论：在 100 人 × 12 个月规模下，数据库取数第 19 次耗时约 **0.1425 秒**，距 1 秒目标有约 7 倍余量。
 
 ## 执行计划（EXPLAIN，2026-06 全量月报取数）
 
@@ -60,14 +61,14 @@ ORDER BY e.id, c.work_date;
 |---|---|---|---|---:|---|
 | `c`（work_calendar） | range | PRIMARY | PRIMARY | 30 | Using index; Using temporary; Using filesort |
 | `e`（employee） | ALL | 无（无部门筛选时） | 无 | 100 | Using where; hash join |
-| `<derived2>`（v_raw_day） | ref | `<auto_key0>` | `<auto_key0>` | 500 | 连接键 `(employee_id, work_date)` |
+| `<derived2>`（v_raw_day） | ref | `<auto_key0>` | `<auto_key0>` | 488 | 连接键 `(employee_id, work_date)` |
 | `<derived3>`（v_approved_day） | ref | `<auto_key0>` | `<auto_key0>` | 10 | 连接键 `(employee_id, work_date)` |
-| `derived2` 内部：`punch` | index | uq_punch_employee_date_direction / idx_punch_date_employee | uq_punch_employee_date_direction | 50,099 | 聚合并物化全部 punch |
-| `derived3` 内部：`attendance_request` | index | uq_request_active 等 | uq_request_active | 543 | 过滤 `status='APPROVED'` 后聚合并物化 |
+| `derived2` 内部：`punch` | index | uq_punch_employee_date_direction / idx_punch_date_employee | uq_punch_employee_date_direction | 48,826 | 聚合并物化全部 punch |
+| `derived3` 内部：`attendance_request` | index | uq_request_active 等 | uq_request_active | 516 | 过滤 `status='APPROVED'` 后聚合并物化 |
 
 要点：
 
-1. 视图定义不含月份参数，带 GROUP BY 的视图会被物化为派生表，因此每次月报都会扫描全年 `punch`（约 5 万行）与 `attendance_request`（543 行）。在目标规模下该开销约 0.15 秒，可接受。
+1. 视图定义不含月份参数，带 GROUP BY 的视图会被物化为派生表，因此每次月报都会扫描全年 `punch`（约 4.9 万行）与 `attendance_request`（516 行）。在目标规模下该开销约 0.13 秒，可接受。
 2. 连接阶段派生表通过自动生成的 `(employee_id, work_date)` 索引按人日取数；`employee` 无筛选时全表 100 行属正常（带 `department_id` 筛选时会走 `idx_employee_department(department_id, id)`，见演示库 `db/tests/explain.sql` Q9）。
 3. 若未来数据量显著增长，可按 docs/03 §3 的预案：把两个视图的聚合改为“先按月范围过滤再聚合”的内联派生表（`WHERE work_date >= ? AND work_date < ?`），其余连接顺序不变；当前验收规模无需改动。
 4. 审批队列 `WHERE status='PENDING' ORDER BY submitted_at, id` 走 `idx_request_status_submitted(status, submitted_at, id)`；个人月历/日详情走 `(employee_id, work_date, …)` 左前缀；日历完整性检查走 `work_calendar` 主键范围。详见 `db/tests/explain.sql`。
