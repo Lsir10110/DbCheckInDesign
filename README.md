@@ -10,6 +10,7 @@
 |---|---|---|
 | 后端服务 | [backend/](backend/) | C++17 服务，`/api/v1` + 托管 `web/dist`；构建/配置/启动见 [backend/README.md](backend/README.md)，自测记录见 [backend/VERIFICATION.md](backend/VERIFICATION.md) |
 | 数据库 | [db/](db/) | 建库/表/约束/视图/账号/种子/性能数据与验证脚本；见 [db/README.md](db/README.md)、[db/PERF.md](db/PERF.md) |
+| 节假日数据 | [data/holidays/](data/holidays/) | 离线内置的中国法定节假日与调休数据（按年 JSON），供工作日历初始化使用；来源与更新方式见 [data/holidays/README.md](data/holidays/README.md) |
 | 前端 | [web/](web/) | 已验收页面的 `/api/v1` 接入（会话/CSRF、真实数据）；见 [web/README.md](web/README.md) |
 | 验收 | [acceptance/](acceptance/) | 独立验收/回归套件（A01–A20）；`bash acceptance/run_acceptance.sh` 一键运行，记录见 [docs/07-验收记录.md](docs/07-验收记录.md) |
 
