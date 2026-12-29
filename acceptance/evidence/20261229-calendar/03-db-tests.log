@@ -1,0 +1,148 @@
+===== 1/4 种子与视图事实校验 (verify_seed.sql) =====
++--------------------------------------------------+---------------------------------------+---------------------------------------+--------+
+| label                                            | expected                              | actual                                | result |
++--------------------------------------------------+---------------------------------------+---------------------------------------+--------+
+| schema: base tables                              | 6                                     | 6                                     | PASS   |
+| schema: views                                    | 2                                     | 2                                     | PASS   |
+| schema: employees                                | 4                                     | 4                                     | PASS   |
+| schema: accounts                                 | 5                                     | 5                                     | PASS   |
+| calendar: 2026-06 rows                           | 30                                    | 30                                    | PASS   |
+| calendar: 2026-06 workdays                       | 21                                    | 21                                    | PASS   |
+| calendar: 2026-06-19 端午休息（note NULL）       | 0|1                                   | 0|1                                   | PASS   |
+| calendar: 2026-06-22 周一工作（note NULL）       | 1|1                                   | 1|1                                   | PASS   |
+| calendar: 2026-06 default notes all NULL         | 30                                    | 30                                    | PASS   |
+| account: admin is unbound ADMIN enabled          | ADMIN|NULL|1                          | ADMIN|NULL|1                          | PASS   |
+| account: e04 disabled former employee            | 0|4|2026-05-31                        | 0|4|2026-05-31                        | PASS   |
+| account: 4 employee bindings                     | 4                                     | 4                                     | PASS   |
+| punch: E01 June raw cards                        | 5                                     | 5                                     | PASS   |
+| punch: E02/E03 no raw cards                      | 0                                     | 0                                     | PASS   |
+| requests: June active (PENDING/APPROVED)         | 2                                     | 2                                     | PASS   |
+| requests: June PENDING                           | 1                                     | 1                                     | PASS   |
+| requests: June APPROVED                          | 1                                     | 1                                     | PASS   |
+| request: 6/10 pending FIX_OUT 18:01              | PENDING|FIX_OUT|18:01:00|FIX_OUT|NULL | PENDING|FIX_OUT|18:01:00|FIX_OUT|NULL | PASS   |
+| request: 6/11 approved LEAVE by admin            | APPROVED|LEAVE|NULL|LEAVE|1           | APPROVED|LEAVE|NULL|LEAVE|1           | PASS   |
+| view v_raw_day: total rows                       | 3                                     | 3                                     | PASS   |
+| view v_raw_day: E01 6/8 09:00/18:00              | 09:00:00/18:00:00                     | 09:00:00/18:00:00                     | PASS   |
+| view v_raw_day: E01 6/9 09:05/17:50              | 09:05:00/17:50:00                     | 09:05:00/17:50:00                     | PASS   |
+| view v_raw_day: E01 6/10 08:55/no out            | 08:55:00/NULL                         | 08:55:00/NULL                         | PASS   |
+| view v_approved_day: total rows                  | 1                                     | 1                                     | PASS   |
+| view v_approved_day: E01 6/11 leave id=2         | 1|NULL|NULL|2                         | 1|NULL|NULL|2                         | PASS   |
+| view v_approved_day: 6/10 pending fix excluded   | 0                                     | 0                                     | PASS   |
+| r5 material: E01/E02 workdays 6/8–6/12           | 5                                     | 5                                     | PASS   |
+| r5 material: E03 workdays from 6/15 to month end | 11                                    | 11                                    | PASS   |
+| r5 material: E04 not in 2026-06 report           | 0                                     | 0                                     | PASS   |
+| r5 material: E01/E02/E03 in 2026-06 report       | 3                                     | 3                                     | PASS   |
++--------------------------------------------------+---------------------------------------+---------------------------------------+--------+
++---------------------+
+| summary             |
++---------------------+
+| ALL PASS: 30 checks |
++---------------------+
+
+===== 2/4 约束与生成列 (check_constraints.sh) =====
+== 1. department ==
+PASS  reject: 部门名为空白 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_department_name' is violated.
+PASS  reject: 部门名带首尾空格 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_department_name' is violated.
+PASS  reject: 部门名重复 — ERROR 1062 (23000) at line 1: Duplicate entry '运营部' for key 'department.uq_department_name'
+PASS  accept: 合法新部门
+== 2. employee ==
+PASS  reject: 工号小写未规范化 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_employee_no' is violated.
+PASS  reject: 工号首尾空格 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_employee_no' is violated.
+PASS  reject: 工号尾随空格 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_employee_no' is violated.
+PASS  reject: 工号重复 — ERROR 1062 (23000) at line 1: Duplicate entry 'E01' for key 'employee.uq_employee_no'
+PASS  reject: 姓名为空白 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_employee_name' is violated.
+PASS  reject: 最后在职日早于入职日 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_employee_last_work_date' is violated.
+PASS  reject: 部门不存在（外键） — ERROR 1452 (23000) at line 1: Cannot add or update a child row: a foreign key constraint fails (`attendance`.`employee`, CONSTRAINT `fk_employee_department` FOREIGN KEY (`department_id`) REFERENCES `department` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT)
+PASS  accept: 合法新职工
+PASS  accept: 在职日为入职当天
+== 3. account ==
+PASS  reject: 管理员绑定职工 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_account_role_binding' is violated.
+PASS  reject: 职工账号未绑定职工 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_account_role_binding' is violated.
+PASS  reject: 用户名含大写 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_account_username' is violated.
+PASS  reject: 用户名尾随空格 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_account_username' is violated.
+PASS  reject: 用户名重复 — ERROR 1062 (23000) at line 1: Duplicate entry 'e01' for key 'account.uq_account_username'
+PASS  reject: 同一职工绑定两个账号 — ERROR 1062 (23000) at line 1: Duplicate entry '1' for key 'account.uq_account_employee'
+PASS  reject: 角色非法 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_account_role' is violated.
+PASS  reject: 角色尾随空格 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_account_role' is violated.
+PASS  reject: enabled 非 0/1 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_account_enabled' is violated.
+PASS  reject: 口令哈希为空 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_account_password_hash' is violated.
+PASS  reject: 绑定不存在的职工（外键） — ERROR 1452 (23000) at line 1: Cannot add or update a child row: a foreign key constraint fails (`attendance`.`account`, CONSTRAINT `fk_account_employee` FOREIGN KEY (`employee_id`) REFERENCES `employee` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT)
+PASS  accept: 合法职工账号
+== 4. work_calendar ==
+PASS  reject: is_workday 非 0/1 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_calendar_is_workday' is violated.
+PASS  reject: note 为空白串 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_calendar_note' is violated.
+PASS  accept: 合法日历行（带说明）
+== 5. punch ==
+PASS  reject: 方向小写 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_punch_direction' is violated.
+PASS  reject: 方向非法 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_punch_direction' is violated.
+PASS  reject: 方向尾随空格 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_punch_direction' is violated.
+PASS  reject: work_date 与打卡时间日期不一致 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_punch_date_matches_time' is violated.
+PASS  reject: 同人同日同方向重复（唯一键） — ERROR 1062 (23000) at line 1: Duplicate entry '1-2026-06-08-IN' for key 'punch.uq_punch_employee_date_direction'
+PASS  reject: 当日无日历行（外键） — ERROR 1452 (23000) at line 1: Cannot add or update a child row: a foreign key constraint fails (`attendance`.`punch`, CONSTRAINT `fk_punch_work_calendar` FOREIGN KEY (`work_date`) REFERENCES `work_calendar` (`work_date`) ON DELETE RESTRICT ON UPDATE RESTRICT)
+PASS  reject: 职工不存在（外键） — ERROR 1452 (23000) at line 1: Cannot add or update a child row: a foreign key constraint fails (`attendance`.`punch`, CONSTRAINT `fk_punch_employee` FOREIGN KEY (`employee_id`) REFERENCES `employee` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT)
+PASS  accept: 合法原始卡
+== 6. attendance_request ==
+PASS  reject: LEAVE 带补卡时间 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_request_kind_time' is violated.
+PASS  reject: FIX_IN 缺补卡时间 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_request_kind_time' is violated.
+PASS  reject: 补卡时间超出 TIME 上限 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_request_kind_time' is violated.
+PASS  reject: 理由为空白 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_request_reason' is violated.
+PASS  reject: kind 非法 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_request_kind' is violated.
+PASS  reject: kind 尾随空格 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_request_kind' is violated.
+PASS  reject: status 非法 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_request_handling' is violated.
+PASS  reject: status 尾随空格 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_request_handling' is violated.
+PASS  reject: PENDING 却带处理字段 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_request_handling' is violated.
+PASS  reject: PENDING 却带意见 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_request_handling' is violated.
+PASS  reject: APPROVED 无处理时间 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_request_handling' is violated.
+PASS  reject: 处理时间早于提交时间 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_request_handling' is violated.
+PASS  reject: REJECTED 无意见 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_request_handling' is violated.
+PASS  reject: REJECTED 意见为空白 — ERROR 3819 (HY000) at line 1: Check constraint 'ck_request_handling' is violated.
+PASS  reject: 处理人不存在（外键） — ERROR 1452 (23000) at line 1: Cannot add or update a child row: a foreign key constraint fails (`attendance`.`attendance_request`, CONSTRAINT `fk_request_handled_by` FOREIGN KEY (`handled_by`) REFERENCES `account` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT)
+PASS  reject: 同人同日同方向已有待审（active_kind 唯一键） — ERROR 1062 (23000) at line 1: Duplicate entry '1-2026-06-10-FIX_OUT' for key 'attendance_request.uq_request_active'
+PASS  accept: 合法的 REJECTED（带意见）
+PASS  accept: 同日不同方向可各有一条待审
+PASS  accept: 补卡时间边界 23:59:59
+PASS  accept: 驳回后可重新提交同方向
+== 7. active_kind 生成列 ==
+PASS  value : PENDING 的 active_kind = kind = FIX_OUT
+PASS  value : APPROVED 的 active_kind = kind = LEAVE
+PASS  value : 驳回后 active_kind 为 NULL = NULL
+PASS  value : 撤回后 active_kind 为 NULL = NULL
+PASS  value : 批准后 active_kind 仍为 kind = FIX_OUT
+== 8. 视图每人日最多一行 ==
+PASS  value : v_raw_day 无重复（职工, 日期） = 0
+PASS  value : v_approved_day 无重复（职工, 日期） = 0
+
+结果：通过 63 项，失败 0 项
+
+===== 3/4 运行账号权限 (check_grants.sh) =====
+PASS  connect: att_app@127.0.0.1
+PASS  allow : 读取六表与两视图
+PASS  allow : INSERT punch
+PASS  allow : UPDATE attendance_request
+PASS  allow : INSERT+UPDATE department
+PASS  allow : INSERT+UPDATE employee
+PASS  allow : UPDATE work_calendar
+PASS  allow : INSERT account
+PASS  deny  : UPDATE punch — ERROR 1142 (42000) at line 1: UPDATE command denied to user 'att_app'@'localhost' for table 'punch'
+PASS  deny  : DELETE punch — ERROR 1142 (42000) at line 1: DELETE command denied to user 'att_app'@'localhost' for table 'punch'
+PASS  deny  : DELETE attendance_request — ERROR 1142 (42000) at line 1: DELETE command denied to user 'att_app'@'localhost' for table 'attendance_request'
+PASS  deny  : DELETE employee — ERROR 1142 (42000) at line 1: DELETE command denied to user 'att_app'@'localhost' for table 'employee'
+PASS  deny  : ALTER TABLE punch — ERROR 1142 (42000) at line 1: ALTER command denied to user 'att_app'@'localhost' for table 'punch'
+PASS  deny  : DROP TABLE punch — ERROR 1142 (42000) at line 1: DROP command denied to user 'att_app'@'localhost' for table 'punch'
+PASS  deny  : CREATE TABLE — ERROR 1142 (42000) at line 1: CREATE command denied to user 'att_app'@'localhost' for table 'probe_tmp'
+PASS  deny  : CREATE VIEW — ERROR 1142 (42000) at line 1: CREATE VIEW command denied to user 'att_app'@'localhost' for table 'v_probe'
+PASS  deny  : TRUNCATE attendance_request — ERROR 1142 (42000) at line 1: DROP command denied to user 'att_app'@'localhost' for table 'attendance_request'
+
+结果：通过 16 项，失败 0 项
+
+===== 4/4 写事务语义 (check_write_tx.sh) =====
+== T1 建档原子性（唯一账号冲突 → 两表均无新增） ==
+PASS  T1 账号唯一冲突：ERROR 1062 (23000) at line 4: Duplicate entry 'e01' for key 'account.uq_account_username'，且 employee 残留=0
+== T3/A08 并发重复打卡（仅一条提交成功） ==
+PASS  T3 并发 IN：A 成功、B 失败（ERROR 1062 (23000) at line 2: Duplicate entry '102-2026-06-22-IN' for key 'punch.uq_punch_employee_date_direction'），库内仅 1 条且时间为 A 的 09:00:00
+== T5/A14 并发审批：条件更新只有一个终态动作 ==
+PASS  T5 并发审批/驳回：先到者 ROW_COUNT=1，后到者阻塞后 ROW_COUNT=0，最终 APPROVED|1|2026-06-23 09:00:00|NULL
+
+结果：通过 3 项，失败 0 项
+
+ALL DB CHECKS PASSED

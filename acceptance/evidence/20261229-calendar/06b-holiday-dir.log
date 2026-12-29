@@ -1,0 +1,10 @@
+PASS  管理员登录
+PASS  ATTENDANCE_HOLIDAY_DIR 覆盖：初始化 2030-01 created=31 kept=0
+PASS  自定义 2030-01-01（周二）按 isOffDay=true 为休息且 note=NULL
+PASS  自定义 2030-01-05（周六）按 isOffDay=false 为上班且 note=NULL
+PASS  自定义年份无记录日期回退周末规则（01-02 周三上班、01-06 周日休息）
+PASS  损坏年份文件：初始化 2031-01 created=31 kept=0
+PASS  损坏文件整年回退周末规则（2031-01-01 周三上班、2031-01-04 周六休息），note=NULL
+PASS  损坏文件回退时输出 [warn] 告警（含 2031 与“无法解析”）
+PASS  已成功解析的 2030 年不产生节假日告警
+total=9 pass=9 fail=0

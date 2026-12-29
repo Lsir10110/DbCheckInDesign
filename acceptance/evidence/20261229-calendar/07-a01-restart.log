@@ -1,0 +1,7 @@
+PASS  重启前 e01 登录成功
+PASS  重启前可读取申请列表
+saved state; request_total = 2 ; day10 = {'day_status': 'NORMAL', 'raw_in': '08:55:00', 'raw_out': None, 'effective_out': '18:01:00', 'out_source': 'FIX', 'out_request_id': '1'}
+PASS  重启后旧 Cookie -> 401 SESSION_EXPIRED
+PASS  重启后重新登录成功
+PASS  重启后数据仍在（申请总数一致）
+PASS  重启后 6/10 日详情与重启前一致（原始卡/有效卡/来源保留）

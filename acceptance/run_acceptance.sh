@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# acceptance/run_acceptance.sh — 全量验收编排（docs/06 A01–A20：数据库 / API / 性能 / 前端接入）
+# acceptance/run_acceptance.sh — 全量验收编排（docs/06 A01–A21：数据库 / API / 节假日初始化 / 性能 / 前端接入）
 #
 # 说明：
 #  - 完全使用隔离环境：独立 MySQL 目录/端口（默认 /tmp/att-acceptance-mysql:3317）、
@@ -21,6 +21,7 @@ ACC_DB_PORT="${ACC_DB_PORT:-3317}"
 ACC_API_PORT="${ACC_API_PORT:-18181}"
 ACC_PERF_PORT="${ACC_PERF_PORT:-18182}"
 ACC_IDLE_PORT="${ACC_IDLE_PORT:-18183}"
+ACC_HOLIDAY_PORT="${ACC_HOLIDAY_PORT:-18184}"
 ACC_CLOCK_DIR="${ACC_CLOCK_DIR:-/tmp/att-acceptance-clock}"
 ACC_DB_PASSWORD="${ACC_DB_PASSWORD:-AttendanceApp_2026!}"
 ACC_DB_ADMIN_PASSWORD="${ACC_DB_ADMIN_PASSWORD:-AttendanceAdmin_2026!}"
@@ -34,6 +35,7 @@ FAILED=0
 api_pid=""
 perf_pid=""
 idle_pid=""
+holiday_pid=""
 
 log_step() { # name status detail
   local name="$1" status="$2" detail="${3:-}"
@@ -42,7 +44,7 @@ log_step() { # name status detail
 }
 
 cleanup() {
-  for pid in "${api_pid:-}" "${perf_pid:-}" "${idle_pid:-}"; do
+  for pid in "${api_pid:-}" "${perf_pid:-}" "${idle_pid:-}" "${holiday_pid:-}"; do
     [ -n "$pid" ] && kill "$pid" 2>/dev/null || true
   done
   if [ "${ACC_KEEP_RUNNING:-0}" != "1" ]; then
@@ -85,8 +87,8 @@ wait_ready() { # port
 
 # ---------- 1. 构建 ----------
 echo "== [1] 构建后端"
-if make -C "$ROOT/backend" >"$EVID/01-build.log" 2>&1; then
-  log_step "build (make -C backend)" PASS
+if make -C "$ROOT/backend" clean >"$EVID/01-build.log" 2>&1 && make -C "$ROOT/backend" >>"$EVID/01-build.log" 2>&1; then
+  log_step "build (make clean && make -C backend)" PASS
 else
   log_step "build (make -C backend)" FAIL "见 01-build.log"
   exit 1
@@ -117,7 +119,7 @@ fi
 echo "== [3] 数据库验证脚本"
 if MYSQL_PORT="$ACC_DB_PORT" bash "$ROOT/db/tests/run_all.sh" >"$EVID/03-db-tests.log" 2>&1 \
    && grep -q "ALL DB CHECKS PASSED" "$EVID/03-db-tests.log"; then
-  log_step "db/tests/run_all.sh" PASS "种子28/约束63/权限16/写事务3"
+  log_step "db/tests/run_all.sh" PASS "种子30/约束63/权限16/写事务3"
 else
   log_step "db/tests/run_all.sh" FAIL "见 03-db-tests.log"
 fi
@@ -165,6 +167,37 @@ if python3 "$ROOT/acceptance/api_acceptance.py" --base "http://127.0.0.1:$ACC_AP
 else
   log_step "API acceptance" FAIL "$(grep -E '^total=' "$EVID/06-api-acceptance.log" | tail -1)"
 fi
+
+# ---------- 6b. A21 补充：ATTENDANCE_HOLIDAY_DIR 覆盖与损坏年份回退 ----------
+echo "== [6b] A21 补充：节假日目录覆盖/损坏年份回退"
+ACC_HOLIDAY_FIXTURE="$ACC_CLOCK_DIR/holiday-fixture"
+rm -rf "$ACC_HOLIDAY_FIXTURE"; mkdir -p "$ACC_HOLIDAY_FIXTURE"
+cat > "$ACC_HOLIDAY_FIXTURE/2030.json" <<'JSON'
+{
+  "year": 2030,
+  "papers": ["acceptance fixture"],
+  "days": [
+    { "name": "验收测试", "date": "2030-01-01", "isOffDay": true },
+    { "name": "验收测试", "date": "2030-01-05", "isOffDay": false }
+  ]
+}
+JSON
+printf '{ "year": 2031, "days": [ { "date": "2031-01-01", "isOffDay": tr' > "$ACC_HOLIDAY_FIXTURE/2031.json"
+holiday_pid="$(ATTENDANCE_HOLIDAY_DIR="$ACC_HOLIDAY_FIXTURE" bash -c '
+  env ATTENDANCE_ENV=test ATTENDANCE_TEST_NOW_FILE="$0" ATTENDANCE_BIND=127.0.0.1 ATTENDANCE_PORT="$1" \
+  ATTENDANCE_DB_HOST=127.0.0.1 ATTENDANCE_DB_PORT="$2" ATTENDANCE_DB_NAME=attendance ATTENDANCE_DB_USER=att_app \
+  ATTENDANCE_DB_PASSWORD="$3" ATTENDANCE_WEB_ROOT="$4" ATTENDANCE_HOLIDAY_DIR="$5" \
+  nohup "$6" >"$7" 2>&1 &
+  echo $!' "$ACC_CLOCK_DIR/clock" "$ACC_HOLIDAY_PORT" "$ACC_DB_PORT" "$ACC_DB_PASSWORD" "$ROOT/web/dist" \
+  "$ACC_HOLIDAY_FIXTURE" "$ROOT/backend/build/attendance-server" "$EVID/05-server-holiday.log")"
+if wait_ready "$ACC_HOLIDAY_PORT" && python3 "$ROOT/acceptance/holiday_dir_check.py" \
+     --base "http://127.0.0.1:$ACC_HOLIDAY_PORT" --log "$EVID/05-server-holiday.log" \
+     --out "$EVID/06b-holiday-dir.json" >"$EVID/06b-holiday-dir.log" 2>&1; then
+  log_step "A21 holiday dir override" PASS "$(grep -E '^total=' "$EVID/06b-holiday-dir.log" | tail -1)"
+else
+  log_step "A21 holiday dir override" FAIL "见 06b-holiday-dir.log / 05-server-holiday.log"
+fi
+kill "$holiday_pid" 2>/dev/null; wait "$holiday_pid" 2>/dev/null; holiday_pid=""
 
 # ---------- 7. A01 重启持久化/会话失效 ----------
 echo "== [7] A01 重启测试"

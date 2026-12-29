@@ -1,0 +1,18 @@
+PASS  管理员登录
+FAIL  ATTENDANCE_HOLIDAY_DIR 覆盖：初始化 2030-01 created=31 kept=0 :: (401, {'code': 'SESSION_EXPIRED', 'message': '会话已失效，请重新登录', 'request_id': 'req-ffe9961e6830-3'})
+FAIL  自定义 2030-01-01（周二）按 isOffDay=true 为休息且 note=NULL :: None
+FAIL  自定义 2030-01-05（周六）按 isOffDay=false 为上班且 note=NULL :: None
+FAIL  自定义年份无记录日期回退周末规则（01-02 周三上班、01-06 周日休息） :: (None, None)
+FAIL  损坏年份文件：初始化 2031-01 created=31 kept=0 :: (401, {'code': 'SESSION_EXPIRED', 'message': '会话已失效，请重新登录', 'request_id': 'req-a3c2096e1ba6-5'})
+FAIL  损坏文件整年回退周末规则（2031-01-01 周三上班、2031-01-04 周六休息），note=NULL :: (None, None)
+FAIL  损坏文件回退时输出 [warn] 告警（含 2031 与“无法解析”） :: ILE）
+[startup] 职工考勤后端 127.0.0.1:18184 env=test db=127.0.0.1:3317/attendance web_root=/home/lsir/数据库课程设计/web/dist holiday_dir=/tmp/att-acceptance-clock/holiday-fixture
+[access] GET /api/v1/session -> 401
+[access] POST /api/v1/session -> 200
+[access] POST /api/v1/calendar/init -> 401
+[access] GET /api/v1/calendar -> 401
+[access] POST /api/v1/calendar/init -> 401
+[access] GET /api/v1/calendar -> 401
+
+PASS  已成功解析的 2030 年不产生节假日告警
+total=9 pass=2 fail=7

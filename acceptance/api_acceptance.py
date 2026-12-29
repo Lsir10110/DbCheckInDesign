@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""考勤系统 API 验收脚本（docs/06 A01–A19 服务端部分）。
+"""考勤系统 API 验收脚本（docs/06 A01–A21 服务端部分）。
 
 运行前置（由 acceptance/run_acceptance.sh 自动准备）：
   * 隔离 MySQL 实例 + 干净演示库（db/dev_instance.sh init --reset --demo）
@@ -265,6 +265,8 @@ clock("2026-06-13T10:00:00+08:00")
 st, js, _ = admin.request("GET", "/calendar?month=2026-06")
 cal = js.get("data", {})
 check("日历接口 30 天无缺失", st == 200 and len(cal.get("days", [])) == 30 and cal.get("missing_dates") == [] and cal["days"][0]["work_date"] == "2026-06-01" and isinstance(cal["days"][0]["is_workday"], bool), cal.get("missing_dates"))
+cal619 = [x for x in cal.get("days", []) if x["work_date"] == "2026-06-19"]
+check("种子日历 2026-06-19 端午节休息", len(cal619) == 1 and cal619[0].get("is_workday") is False, cal619)
 st, js, _ = admin.request("POST", "/calendar/init", {"month": "2026-06"}, csrf=admin.csrf)
 check("重复初始化 created=0 kept=30", st == 200 and js["data"].get("created") == 0 and js["data"].get("kept") == 30, (st, js))
 st, js, _ = admin.request("PATCH", "/calendar/2026-06-14", {"is_workday": True, "note": "周末调休测试"}, csrf=admin.csrf)
@@ -360,8 +362,8 @@ for it in js.get("data", {}).get("items", []):
 CURRENT_CASE = "A05"
 print("\n=== T7 A05 在职边界/离职登记/休息日 ===")
 clock("2026-06-13T10:00:00+08:00")
-st, js, _ = admin.request("PATCH", f"/employees/{ids['E91']}", {"last_work_date": "2026-06-19"}, csrf=admin.csrf)
-check("登记未来最后在职日", st == 200 and js["data"].get("last_work_date") == "2026-06-19", (st, js))
+st, js, _ = admin.request("PATCH", f"/employees/{ids['E91']}", {"last_work_date": "2026-06-23"}, csrf=admin.csrf)
+check("登记未来最后在职日", st == 200 and js["data"].get("last_work_date") == "2026-06-23", (st, js))
 st, js, _ = admin.request("PATCH", f"/employees/{ids['E91']}", {"last_work_date": "2026-06-20"}, csrf=admin.csrf)
 check("首版不允许改已登记离职日 -> 422", st == 422, (st, js))
 st, js, _ = admin.request("POST", "/employees", {"employee_no": "E99", "name": "非法离职", "department_id": "1", "hire_date": "2026-06-20", "username": "e99", "password": "Emp@123456"}, csrf=admin.csrf)
@@ -369,14 +371,14 @@ check("创建 E99 供离职日早于入职日测试", st == 201, (st, js))
 e99_id = sql("SELECT id FROM employee WHERE employee_no='E99'")
 st, js, _ = admin.request("PATCH", f"/employees/{e99_id}", {"last_work_date": "2026-06-19"}, csrf=admin.csrf)
 check("离职日早于入职日 -> 422", st == 422 and js.get("code") == "INVALID_FIELD", (st, js))
-clock("2026-06-20T10:00:00+08:00")
+clock("2026-06-24T10:00:00+08:00")
 e91 = login_ok("e91", "e91", "Emp@123456")
-for dt, want in [("2026-06-15", "OUTSIDE"), ("2026-06-16", "ABSENT"), ("2026-06-19", "ABSENT"), ("2026-06-20", "OUTSIDE"), ("2026-06-22", "OUTSIDE")]:
+for dt, want in [("2026-06-15", "OUTSIDE"), ("2026-06-16", "ABSENT"), ("2026-06-19", "REST"), ("2026-06-20", "REST"), ("2026-06-23", "ABSENT"), ("2026-06-24", "OUTSIDE")]:
     st, js, _ = e91.request("GET", f"/attendance/day?date={dt}")
     check(f"E91 {dt} = {want}", st == 200 and js["data"].get("day_status") == want, (st, js.get("data", {}).get("day_status") if isinstance(js, dict) else js))
 st, js, _ = admin.request("GET", f"/reports/monthly?month=2026-06&employee_id={ids['E91']}")
 r = js.get("data", {}).get("rows", [{}])[0]
-check("E91 月报在职交集 5 天（6/16-6/19 共 4 个工作日）", r.get("work_days") == 4 and r.get("absent_days") == 4 and r.get("expected_days") == 4, r)
+check("E91 月报在职交集 5 个工作日（6/16-6/23，6/19 节假日休息）", r.get("work_days") == 5 and r.get("absent_days") == 5 and r.get("expected_days") == 5, r)
 
 # 已批假之后不能把离职日设在假之前
 clock("2026-06-13T10:00:00+08:00")
@@ -447,16 +449,16 @@ st, js, _ = e90.request("GET", "/attendance/day?date=2026-06-18")
 check("A06 6/18 = ABNORMAL 1/1", st == 200 and js["data"].get("day_status") == "ABNORMAL" and js["data"].get("late_minutes") == 1 and js["data"].get("early_minutes") == 1, js["data"])
 CURRENT_CASE = "A07"
 
-clock("2026-06-19T10:00:00+08:00")
+clock("2026-06-23T10:00:00+08:00")
 st, js, _ = e90.request("POST", "/punches", {"direction": "OUT"}, csrf=e90.csrf)
 check("A07 先打 OUT 成功", st == 201, (st, js))
 st, js, _ = e90.request("POST", "/punches", {"direction": "IN"}, csrf=e90.csrf)
 check("A07 OUT 后 IN 被拒（409）", st == 409, (st, js))
-st, js, _ = e90.request("POST", "/punches", {"direction": "IN", "punched_at": "2026-06-19T09:00:00+08:00"}, csrf=e90.csrf)
+st, js, _ = e90.request("POST", "/punches", {"direction": "IN", "punched_at": "2026-06-23T09:00:00+08:00"}, csrf=e90.csrf)
 check("A07 伪造时间字段 -> 422", st == 422 and js.get("code") == "INVALID_FIELD", (st, js))
-clock("2026-06-20T10:00:00+08:00")
-st, js, _ = e90.request("GET", "/attendance/day?date=2026-06-19")
-check("A07 次日 6/19 缺上班卡", st == 200 and js["data"].get("day_status") == "MISSING" and js["data"].get("missing_direction") == "IN" and js["data"].get("effective_out") == "10:00:00", js["data"])
+clock("2026-06-24T10:00:00+08:00")
+st, js, _ = e90.request("GET", "/attendance/day?date=2026-06-23")
+check("A07 次日 6/23 缺上班卡", st == 200 and js["data"].get("day_status") == "MISSING" and js["data"].get("missing_direction") == "IN" and js["data"].get("effective_out") == "10:00:00", js["data"])
 
 CURRENT_CASE = "A08"
 # A08 并发
@@ -481,13 +483,13 @@ st, js, _ = e93.request("GET", "/attendance/day?date=2026-06-29")
 check("A09 6/29 23:59:59 无卡 = TODAY", st == 200 and js["data"].get("day_status") == "TODAY", js.get("data"))
 st, js, _ = admin.request("GET", f"/reports/monthly?month=2026-06&employee_id={ids['E93']}")
 row = js["data"]["rows"][0]
-check("A09 当天不计入月报（截止 6/28）", js["data"].get("cutoff_date") == "2026-06-28" and row["work_days"] == 15 and row["absent_days"] == 15, row)
+check("A09 当天不计入月报（截止 6/28，6/19 节假日不算工作日）", js["data"].get("cutoff_date") == "2026-06-28" and row["work_days"] == 14 and row["absent_days"] == 14, row)
 clock("2026-07-01T00:00:00+08:00")
 st, js, _ = e93.request("GET", "/attendance/day?date=2026-06-29")
 check("A09 次日 00:00 6/29 = ABSENT", st == 200 and js["data"].get("day_status") == "ABSENT", js.get("data"))
 st, js, _ = admin.request("GET", f"/reports/monthly?month=2026-06&employee_id={ids['E93']}")
 row = js["data"]["rows"][0]
-check("A09 月底切月后 6/29 记缺勤、6 月不漏不重（截止 6/30，W=17）", js["data"].get("cutoff_date") == "2026-06-30" and row["work_days"] == 17 and row["absent_days"] == 17, row)
+check("A09 月底切月后 6/29 记缺勤、6 月不漏不重（截止 6/30，W=16，6/19 节假日不算）", js["data"].get("cutoff_date") == "2026-06-30" and row["work_days"] == 16 and row["absent_days"] == 16, row)
 st, js, _ = e93.request("GET", "/attendance/month?month=2026-07")
 check("A09 7 月缺日历月历 -> 409 CALENDAR_INCOMPLETE", st == 409 and js.get("code") == "CALENDAR_INCOMPLETE" and "2026-07-01" in (js.get("missing_dates") or []), (st, js))
 st, js, _ = admin.request("GET", "/reports/monthly?month=2026-07")
@@ -612,7 +614,7 @@ check("A14 终态唯一且只有一个处理人", final.get("status") in ("APPRO
 
 # 模拟事务提交前失败：把时钟拨回到提交时间之前，批准违反 handled_at >= submitted_at
 clock("2026-06-23T10:00:00+08:00")
-st, js, _ = e95.request("POST", "/requests", {"work_date": "2026-06-19", "kind": "FIX_OUT", "proposed_time": "18:00:00", "reason": "回滚测试"}, csrf=e95.csrf)
+st, js, _ = e95.request("POST", "/requests", {"work_date": "2026-06-17", "kind": "FIX_OUT", "proposed_time": "18:00:00", "reason": "回滚测试"}, csrf=e95.csrf)
 rb = js["data"]["id"] if st == 201 else None
 check("准备回滚测试申请", st == 201 and rb, (st, js))
 clock("2026-06-22T09:00:00+08:00")
@@ -627,9 +629,9 @@ CURRENT_CASE = "A13"
 print("\n=== T15 A13 双缺分别补卡 ===")
 clock("2026-06-23T10:00:00+08:00")
 e96 = login_ok("e96", "e96", "Emp@123456")
-st, js, _ = e96.request("POST", "/requests", {"work_date": "2026-06-19", "kind": "FIX_IN", "proposed_time": "10:00:00", "reason": "补上班卡"}, csrf=e96.csrf)
+st, js, _ = e96.request("POST", "/requests", {"work_date": "2026-06-17", "kind": "FIX_IN", "proposed_time": "10:00:00", "reason": "补上班卡"}, csrf=e96.csrf)
 ri = js["data"]["id"] if st == 201 else None
-st, js, _ = e96.request("POST", "/requests", {"work_date": "2026-06-19", "kind": "FIX_OUT", "proposed_time": "09:00:00", "reason": "补下班卡"}, csrf=e96.csrf)
+st, js, _ = e96.request("POST", "/requests", {"work_date": "2026-06-17", "kind": "FIX_OUT", "proposed_time": "09:00:00", "reason": "补下班卡"}, csrf=e96.csrf)
 ro = js["data"]["id"] if st == 201 else None
 check("A13 双缺分别提交 FIX_IN 10:00 / FIX_OUT 09:00", st == 201 and ri and ro, (st, js))
 st, js, _ = admin.request("POST", f"/requests/{ri}/review", {"decision": "APPROVED", "comment": "准"}, csrf=admin.csrf)
@@ -638,18 +640,18 @@ st, js, _ = admin.request("POST", f"/requests/{ro}/review", {"decision": "APPROV
 check("A13 再批 FIX_OUT 因时间顺序失败 409", st == 409 and js.get("code") == "REQUEST_CONFLICT", (st, js))
 st, js, _ = admin.request("GET", f"/requests?employee_id={ids['E96']}&status=PENDING")
 check("A13 失败的 FIX_OUT 仍待审", st == 200 and ro in [x["id"] for x in js["data"]["items"]], js.get("data"))
-st, js, _ = e96.request("GET", "/attendance/day?date=2026-06-19")
+st, js, _ = e96.request("GET", "/attendance/day?date=2026-06-17")
 check("A13 有效 IN 保留，仍缺 OUT", st == 200 and js["data"].get("day_status") == "MISSING" and js["data"].get("missing_direction") == "OUT" and js["data"].get("effective_in") == "10:00:00" and js["data"].get("effective_out") is None, js["data"])
 
 st, js, _ = admin.request("POST", f"/requests/{ro}/review", {"decision": "REJECTED", "comment": "时间顺序冲突，请改时间"}, csrf=admin.csrf)
 check("A13 驳回冲突申请", st == 200 and js["data"].get("status") == "REJECTED", (st, js))
-st, js, _ = e96.request("POST", "/requests", {"work_date": "2026-06-19", "kind": "FIX_OUT", "proposed_time": "11:00:00", "reason": "改到 11:00 重提"}, csrf=e96.csrf)
+st, js, _ = e96.request("POST", "/requests", {"work_date": "2026-06-17", "kind": "FIX_OUT", "proposed_time": "11:00:00", "reason": "改到 11:00 重提"}, csrf=e96.csrf)
 ro2 = js["data"]["id"] if st == 201 else None
 check("A13 改 11:00 重提 FIX_OUT", st == 201 and ro2, (st, js))
 st, js, _ = admin.request("POST", f"/requests/{ro2}/review", {"decision": "APPROVED", "comment": "时间顺序正确"}, csrf=admin.csrf)
 check("A13 批准 11:00 补下班卡", st == 200 and js["data"].get("status") == "APPROVED", (st, js))
-st, js, _ = e96.request("GET", "/attendance/day?date=2026-06-19")
-check("A13 最终 6/19 = ABNORMAL（迟到 60、早退 420）", st == 200 and js["data"].get("day_status") == "ABNORMAL" and js["data"].get("effective_in") == "10:00:00" and js["data"].get("effective_out") == "11:00:00" and js["data"].get("late_minutes") == 60 and js["data"].get("early_minutes") == 420, js["data"])
+st, js, _ = e96.request("GET", "/attendance/day?date=2026-06-17")
+check("A13 最终 6/17 = ABNORMAL（迟到 60、早退 420）", st == 200 and js["data"].get("day_status") == "ABNORMAL" and js["data"].get("effective_in") == "10:00:00" and js["data"].get("effective_out") == "11:00:00" and js["data"].get("late_minutes") == 60 and js["data"].get("early_minutes") == 420, js["data"])
 
 CURRENT_CASE = "A17"
 print("\n=== T16 A17 多次驳回 + 批准 + 原始卡 ===")
@@ -671,7 +673,7 @@ check("A17 日详情保留 3 次申请，终态计数一次", len(dd.get("reques
 st, js, _ = admin.request("GET", "/reports/monthly?month=2026-06")
 rep = js["data"]
 row = [x for x in rep["rows"] if x["employee_no"] == "E98"][0]
-check("A17 E98 月报守恒，6/24 只计一次", row["work_days"] == 13 and row["normal_days"] == 1 and row["absent_days"] == 12 and row["work_days"] == row["leave_days"] + row["normal_days"] + row["abnormal_days"] + row["missing_days"] + row["absent_days"] and row["expected_days"] == row["work_days"] - row["leave_days"] and row["complete_days"] == row["normal_days"] + row["abnormal_days"], row)
+check("A17 E98 月报守恒，6/24 只计一次（6/19 节假日不计）", row["work_days"] == 12 and row["normal_days"] == 1 and row["absent_days"] == 11 and row["work_days"] == row["leave_days"] + row["normal_days"] + row["abnormal_days"] + row["missing_days"] + row["absent_days"] and row["expected_days"] == row["work_days"] - row["leave_days"] and row["complete_days"] == row["normal_days"] + row["abnormal_days"], row)
 ok_all = all(x["work_days"] == x["leave_days"] + x["normal_days"] + x["abnormal_days"] + x["missing_days"] + x["absent_days"] and x["expected_days"] == x["work_days"] - x["leave_days"] and x["complete_days"] == x["normal_days"] + x["abnormal_days"] for x in rep["rows"])
 t = rep["totals"]
 ok_tot = t["work_days"] == t["leave_days"] + t["normal_days"] + t["abnormal_days"] + t["missing_days"] + t["absent_days"] and t["expected_days"] == t["work_days"] - t["leave_days"] and t["complete_days"] == t["normal_days"] + t["abnormal_days"]
@@ -748,6 +750,69 @@ if ARGS.server_log:
         check(f"服务日志不含敏感值/正文：{secret[:18]}", secret not in log, "")
 else:
     check("提供 --server-log 以检查日志敏感值", False, "未传 --server-log")
+
+CURRENT_CASE = "A21"
+print("\n=== T19b A21 日历初始化按内置节假日数据 ===")
+clock("2026-09-01T10:00:00+08:00")
+
+
+def cal_days(month):
+    st_, js_, _ = admin.request("GET", f"/calendar?month={month}")
+    days_ = {x["work_date"]: x for x in js_.get("data", {}).get("days", [])} if st_ == 200 else {}
+    return st_, days_, js_
+
+
+# --- 2027-01：元旦 01-01..03 休息；01-31（周日）春节调休上班 ---
+st, js, _ = admin.request("POST", "/calendar/init", {"month": "2027-01"}, csrf=admin.csrf)
+check("A21 初始化 2027-01 created=31 kept=0", st == 200 and js["data"].get("created") == 31 and js["data"].get("kept") == 0, (st, js))
+st, d, js = cal_days("2027-01")
+check("A21 2027-01-01..03 元旦休息且 note 为 NULL",
+      st == 200 and all(d.get(x, {}).get("is_workday") is False and d.get(x, {}).get("note") is None for x in ("2027-01-01", "2027-01-02", "2027-01-03")),
+      {x: d.get(x) for x in ("2027-01-01", "2027-01-02", "2027-01-03")})
+check("A21 2027-01-31（周日）春节调休上班且 note 为 NULL",
+      d.get("2027-01-31", {}).get("is_workday") is True and d.get("2027-01-31", {}).get("note") is None, d.get("2027-01-31"))
+check("A21 2027-01-04 普通周一工作、01-30 周六休息",
+      d.get("2027-01-04", {}).get("is_workday") is True and d.get("2027-01-30", {}).get("is_workday") is False,
+      (d.get("2027-01-04"), d.get("2027-01-30")))
+
+# --- 2026-10：国庆 10-01..07 休息；10-10（周六）调休上班 ---
+st, js, _ = admin.request("POST", "/calendar/init", {"month": "2026-10"}, csrf=admin.csrf)
+check("A21 初始化 2026-10 created=31 kept=0", st == 200 and js["data"].get("created") == 31 and js["data"].get("kept") == 0, (st, js))
+st, d, js = cal_days("2026-10")
+check("A21 2026-10-01..07 国庆休息且 note 为 NULL",
+      st == 200 and all(d.get(x, {}).get("is_workday") is False and d.get(x, {}).get("note") is None for x in [f"2026-10-{i:02d}" for i in range(1, 8)]),
+      {x: d.get(x) for x in [f"2026-10-{i:02d}" for i in range(1, 8)] if d.get(x, {}).get("is_workday") is not False or d.get(x, {}).get("note") is not None})
+check("A21 2026-10-10（周六）国庆调休上班且 note 为 NULL",
+      d.get("2026-10-10", {}).get("is_workday") is True and d.get("2026-10-10", {}).get("note") is None, d.get("2026-10-10"))
+check("A21 2026-10-08 周四工作、10-11 周日休息",
+      d.get("2026-10-08", {}).get("is_workday") is True and d.get("2026-10-11", {}).get("is_workday") is False,
+      (d.get("2026-10-08"), d.get("2026-10-11")))
+
+# --- 重复初始化保留人工调整 ---
+st, js, _ = admin.request("PATCH", "/calendar/2026-10-08", {"is_workday": False, "note": "A21 人工调整"}, csrf=admin.csrf)
+check("A21 人工调整 2026-10-08 为休息（带说明）", st == 200 and js["data"].get("is_workday") is False and js["data"].get("note") == "A21 人工调整", (st, js))
+st, js, _ = admin.request("POST", "/calendar/init", {"month": "2026-10"}, csrf=admin.csrf)
+check("A21 重复初始化 2026-10 created=0 kept=31", st == 200 and js["data"].get("created") == 0 and js["data"].get("kept") == 31, (st, js))
+st, d, js = cal_days("2026-10")
+check("A21 人工调整未被覆盖（10-08 休息+说明；10-10 调休上班仍保留；自动行 note 为 NULL）",
+      d.get("2026-10-08", {}).get("is_workday") is False and d.get("2026-10-08", {}).get("note") == "A21 人工调整"
+      and d.get("2026-10-10", {}).get("is_workday") is True and d.get("2026-10-10", {}).get("note") is None
+      and d.get("2026-10-01", {}).get("is_workday") is False and d.get("2026-10-01", {}).get("note") is None,
+      (d.get("2026-10-08"), d.get("2026-10-10"), d.get("2026-10-01")))
+
+# --- 无数据年份 2099-01：整年回退周末规则并记警告 ---
+st, js, _ = admin.request("POST", "/calendar/init", {"month": "2099-01"}, csrf=admin.csrf)
+check("A21 初始化无数据年份 2099-01 created=31 kept=0", st == 200 and js["data"].get("created") == 31 and js["data"].get("kept") == 0, (st, js))
+st, d, js = cal_days("2099-01")
+check("A21 2099-01 回退周末规则（01-01 周四工作、01-03 周六与 01-04 周日休息、01-05 周一工作），note 为 NULL",
+      st == 200 and d.get("2099-01-01", {}).get("is_workday") is True and d.get("2099-01-03", {}).get("is_workday") is False
+      and d.get("2099-01-04", {}).get("is_workday") is False and d.get("2099-01-05", {}).get("is_workday") is True
+      and all(x.get("note") is None for x in d.values()),
+      (d.get("2099-01-01"), d.get("2099-01-03"), d.get("2099-01-04"), d.get("2099-01-05")))
+if ARGS.server_log:
+    log = open(ARGS.server_log, encoding="utf-8", errors="replace").read()
+    warn_lines = [ln for ln in log.splitlines() if "2099" in ln and ("holiday" in ln.lower() or "节假日" in ln or "WARN" in ln)]
+    check("A21 2099 年节假日数据缺失已记录警告日志", len(warn_lines) >= 1, "服务日志中未见含 2099 的 holiday/WARN 告警行")
 
 print("\n=== SUMMARY ===")
 failed = [r for r in RESULTS if not r["pass"]]
