@@ -13,6 +13,9 @@ make -C backend              # 生成 backend/build/attendance-server 与 backen
 make -C backend clean
 ```
 
+构建使用 `-MMD -MP` 生成 `build/*.d` 并在 Makefile 末尾 `-include`，修改任一头文件后 `make` 会自动重编所有包含它的对象；
+若跨机器/工具链迁移或怀疑对象残留，用 `make -C backend clean && make -C backend` 做一次干净构建。
+
 依赖：
 - 编译期头文件：`mysql/mysql.h`（libmysqlclient-dev）、`openssl/rand.h`（libssl-dev）；
   `cpp-httplib 0.18.7` 与 `nlohmann/json 3.11.3` 已放在 `backend/third_party/`；`argon2.h` 一并内置。

@@ -2,9 +2,13 @@
 # 依赖：g++（C++17）、libmysqlclient-dev、libargon2（运行时库）、libssl/libcrypto。
 # 用法：make           生成 build/attendance-server 与 build/hash_password
 #       make clean
+#
+# 头文件依赖：编译时用 -MMD -MP 生成 build/*.d，并由末尾 -include 载入，
+# 修改任一头文件后 make 会自动重编所有包含它的 .o（避免 Config 等结构布局变更后残留旧对象）。
 
 CXX      ?= g++
 CXXFLAGS ?= -std=c++17 -O2 -Wall -Wextra -Wpedantic -pthread
+DEPFLAGS := -MMD -MP
 INCLUDES := -Isrc -Ithird_party -I/usr/include/mysql
 LDFLAGS  := -pthread
 LDLIBS   := -L/usr/lib/x86_64-linux-gnu -lmysqlclient -lcrypto
@@ -33,13 +37,13 @@ $(BUILD_DIR):
 	@mkdir -p $(BUILD_DIR)
 
 $(BUILD_DIR)/%.o: src/%.cpp | $(BUILD_DIR)
-	$(CXX) $(CXXFLAGS) $(INCLUDES) -c $< -o $@
+	$(CXX) $(CXXFLAGS) $(DEPFLAGS) $(INCLUDES) -c $< -o $@
 
 $(BUILD_DIR)/attendance-server: $(SERVER_OBJS) $(MAIN_OBJ)
 	$(CXX) $(LDFLAGS) $^ -o $@ $(LDLIBS)
 
 $(BUILD_DIR)/tools_hash_password.o: tools/hash_password.cpp | $(BUILD_DIR)
-	$(CXX) $(CXXFLAGS) $(INCLUDES) -c $< -o $@
+	$(CXX) $(CXXFLAGS) $(DEPFLAGS) $(INCLUDES) -c $< -o $@
 
 $(BUILD_DIR)/hash_password: $(BUILD_DIR)/tools_hash_password.o $(TOOL_OBJS)
 	$(CXX) $(LDFLAGS) $^ -o $@ $(LDLIBS)
@@ -49,3 +53,6 @@ clean:
 
 run: all
 	./$(BUILD_DIR)/attendance-server
+
+# 自动生成的头文件依赖（覆盖 server 与 hash_password 工具的所有目标文件）
+-include $(wildcard $(BUILD_DIR)/*.d)
