@@ -3,6 +3,8 @@ import { Navigate, useNavigate } from "react-router-dom"
 import {
   ArrowRight,
   CircleDashed,
+  Eye,
+  EyeOff,
   Info,
   LogIn,
   ShieldCheck,
@@ -21,6 +23,7 @@ export function LoginPage() {
   const navigate = useNavigate()
   const [username, setUsername] = useState("")
   const [password, setPassword] = useState("")
+  const [showPassword, setShowPassword] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<ApiError | null>(null)
 
@@ -81,6 +84,7 @@ export function LoginPage() {
           : apiError,
       )
       setPassword("")
+      setShowPassword(false)
     } finally {
       setPending(false)
     }
@@ -189,22 +193,42 @@ export function LoginPage() {
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="login-password">密码</FieldLabel>
-                  <Input
-                    id="login-password"
-                    name="password"
-                    type="password"
-                    value={password}
-                    onChange={(event) => {
-                      setPassword(event.target.value)
-                      if (error) setError(null)
-                    }}
-                    placeholder="请输入密码"
-                    autoComplete="current-password"
-                    disabled={pending}
-                    aria-invalid={error?.field === "password" || undefined}
-                    className="h-10 bg-card text-[13px]"
-                    maxLength={128}
-                  />
+                  <div className="relative">
+                    <Input
+                      id="login-password"
+                      name="password"
+                      type={showPassword ? "text" : "password"}
+                      value={password}
+                      onChange={(event) => {
+                        setPassword(event.target.value)
+                        if (error) setError(null)
+                      }}
+                      placeholder="请输入密码"
+                      autoComplete="current-password"
+                      disabled={pending}
+                      aria-invalid={error?.field === "password" || undefined}
+                      className="h-10 bg-card pr-10 text-[13px]"
+                      maxLength={128}
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      className="absolute top-1/2 right-1 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                      onClick={() => setShowPassword((visible) => !visible)}
+                      disabled={pending}
+                      aria-label={showPassword ? "隐藏密码" : "显示密码"}
+                      aria-pressed={showPassword}
+                      aria-controls="login-password"
+                      title={showPassword ? "隐藏密码" : "显示密码"}
+                    >
+                      {showPassword ? (
+                        <EyeOff className="size-4" aria-hidden="true" />
+                      ) : (
+                        <Eye className="size-4" aria-hidden="true" />
+                      )}
+                    </Button>
+                  </div>
                 </Field>
               </FieldGroup>
 
