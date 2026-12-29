@@ -1416,7 +1416,7 @@ export function BaseDataPage() {
                       {formatMonth(calendarMonth)} 尚未初始化日历
                     </EmptyTitle>
                     <EmptyDescription>
-                      按月补齐日期：默认周一至周五工作、周末休息；已有日期不会被覆盖。
+                      按月补齐日期：按内置节假日数据，放假与调休补班优先，其余周一至周五工作、周末休息；已有日期不会被覆盖。
                     </EmptyDescription>
                   </EmptyHeader>
                   <EmptyContent>
@@ -1555,7 +1555,7 @@ export function BaseDataPage() {
                   日历规则
                 </h2>
                 <ul className="mt-2.5 space-y-2 text-[12px] leading-5 text-muted-foreground">
-                  <li>初始化按月补齐日期，默认周一至周五为工作日、周末休息。</li>
+                  <li>初始化按月补齐日期，按内置节假日数据，放假与调休补班优先，其余周一至周五为工作日、周末休息。</li>
                   <li>手工调整只覆盖所选日期，可把工作日改为休息，或把周末改为工作日，并需填写说明。</li>
                   <li>只有今天之后的日期可调整；未来日期到达后按调整后的日历判定。</li>
                   <li>调整会影响该日考勤与月报计算，不改变原始打卡记录。</li>
