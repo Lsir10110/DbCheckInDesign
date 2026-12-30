@@ -13,10 +13,17 @@ import {
 } from "@/components/ui/sheet"
 import { StatusPill } from "@/components/status-pill"
 import { cancelRequest, describeError, fetchAttendanceDay, toApiError, type ApiError } from "@/lib/api"
-import { formatDateWithWeekday, formatTime, formatTimestamp } from "@/lib/date"
+import {
+  formatDate,
+  formatDateRange,
+  formatDateWithWeekday,
+  formatTime,
+  formatTimestamp,
+} from "@/lib/date"
 import { useSession } from "@/lib/session"
 import {
   DAY_STATUS_META,
+  leaveTypeLabel,
   REQUEST_KIND_META,
   REQUEST_STATUS_META,
 } from "@/lib/status"
@@ -69,6 +76,12 @@ export function RequestDetailSheet({
   const statusMeta = request ? REQUEST_STATUS_META[request.status] : null
   const kindMeta = request ? REQUEST_KIND_META[request.kind] : null
   const dayMeta = dayResult ? DAY_STATUS_META[dayResult.day_status] : null
+  const multiDay = !!request && request.days > 1
+  const leaveTitle =
+    request?.kind === "LEAVE"
+      ? `请假 · ${leaveTypeLabel(request.leaveType)}`
+      : null
+  const daySectionTitle = multiDay ? "首个计入工作日判定" : "当日当前判定"
   const canCancel =
     !!request &&
     request.status === "PENDING" &&
@@ -100,12 +113,13 @@ export function RequestDetailSheet({
           <SheetHeader className="gap-2 border-b px-5 py-5 pr-12 sm:px-6">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
               <SheetTitle className="text-[20px] font-semibold leading-tight tracking-[-0.025em]">
-                {kindMeta.label}
+                {leaveTitle ?? kindMeta.label}
               </SheetTitle>
               <StatusPill meta={statusMeta} />
             </div>
             <SheetDescription className="text-[13px] leading-5">
-              {formatDateWithWeekday(request.workDate)}
+              {formatDateRange(request.workDate, request.endDate)}
+              {multiDay ? ` · 共 ${request.days} 个工作日` : ""}
               <span className="mx-1.5 text-border">/</span>
               {request.employeeName} · {request.departmentName} · {request.employeeNo}
             </SheetDescription>
@@ -121,12 +135,21 @@ export function RequestDetailSheet({
                   <MetaItem label="申请类型">
                     <span className="inline-flex items-center gap-1.5">
                       <kindMeta.icon className="size-3.5 text-muted-foreground" aria-hidden="true" />
-                      {kindMeta.label}
+                      {leaveTitle ?? kindMeta.label}
                     </span>
                   </MetaItem>
                   <MetaItem label="申请日期">
-                    <span className="tabular-nums">{formatDateWithWeekday(request.workDate)}</span>
+                    <span className="tabular-nums">
+                      {request.days > 1
+                        ? formatDateRange(request.workDate, request.endDate)
+                        : formatDateWithWeekday(request.workDate)}
+                    </span>
                   </MetaItem>
+                  {multiDay && (
+                    <MetaItem label="计入工作日">
+                      <span className="tabular-nums">共 {request.days} 个工作日</span>
+                    </MetaItem>
+                  )}
                   {request.proposedTime && (
                     <MetaItem label="补卡时间">
                       <span className="tabular-nums">{formatTime(request.proposedTime)}</span>
@@ -136,6 +159,23 @@ export function RequestDetailSheet({
                     <span className="tabular-nums">{formatTimestamp(request.submittedAt)}</span>
                   </MetaItem>
                 </dl>
+                {multiDay && request.workDates.length > 0 && (
+                  <div className="mt-4 border-t pt-3">
+                    <p className="text-[12px] leading-4 text-muted-foreground">
+                      计入工作日（已跳过休息日）
+                    </p>
+                    <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="计入工作日">
+                      {request.workDates.map((date) => (
+                        <li
+                          key={date}
+                          className="rounded-md border bg-[#fbfaf7] px-1.5 py-0.5 text-[12px] leading-5 tabular-nums text-foreground/80"
+                        >
+                          {formatDate(date)}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 <div className="mt-4 border-t pt-3">
                   <p className="text-[12px] leading-4 text-muted-foreground">申请原因</p>
                   <p className="mt-1.5 whitespace-pre-wrap break-words text-[13px] leading-6 text-foreground/85">
@@ -180,13 +220,17 @@ export function RequestDetailSheet({
             {request.status === "PENDING" && (
               <div className="flex gap-2 rounded-lg border border-status-abnormal/25 bg-status-abnormal-soft px-3 py-2.5 text-[12px] leading-5 text-status-abnormal">
                 <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-                <p>申请仍在等待审批。批准前不会改变当日判定与月度报表。</p>
+                <p>
+                  {multiDay
+                    ? "整组请假仍在等待审批。批准前不会改变这些日期的判定与月度报表。"
+                    : "申请仍在等待审批。批准前不会改变当日判定与月度报表。"}
+                </p>
               </div>
             )}
 
             <section className="space-y-3">
               <h3 className="text-[12px] font-semibold tracking-[0.01em] text-foreground/80">
-                当日当前判定
+                {daySectionTitle}
               </h3>
               <div className="rounded-lg border bg-card px-4 py-3.5">
                 {dayQuery.loading && !dayResult && <LoadingBlock label="正在读取当日判定…" className="min-h-[84px] py-5" />}
@@ -204,7 +248,9 @@ export function RequestDetailSheet({
                       </span>
                     </div>
                     <p className="mt-2.5 text-[12px] leading-5 text-muted-foreground">
-                      以上是当前数据下的判定；待审申请获批后，系统会重新计算结果。
+                      {multiDay
+                        ? "多日假整组生效；这里显示首个计入工作日的当前判定，获批后系统会重新计算整组日期。"
+                        : "以上是当前数据下的判定；待审申请获批后，系统会重新计算结果。"}
                     </p>
                   </>
                 )}
@@ -250,7 +296,9 @@ export function RequestDetailSheet({
               </div>
               {canCancel && (
                 <p className="text-[12px] leading-4 text-muted-foreground">
-                  撤回后该申请不再等待审批，也不会改变当日结果。
+                  {multiDay
+                    ? "撤回后整组申请不再等待审批，也不会改变这些日期的结果。"
+                    : "撤回后该申请不再等待审批，也不会改变当日结果。"}
                 </p>
               )}
             </SheetFooter>

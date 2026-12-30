@@ -65,3 +65,33 @@ WHERE e.department_id = 1
   AND e.hire_date <= '2026-06-30'
   AND (e.last_work_date IS NULL OR e.last_work_date >= '2026-06-01')
 ORDER BY e.id, c.work_date;
+
+-- Q10 加班审批队列：状态过滤 + 按提交时间、主键稳定排序（idx_overtime_status_submitted）
+EXPLAIN SELECT id, employee_id, work_date, start_time, end_time, status, submitted_at
+FROM overtime_request
+WHERE status = 'PENDING'
+ORDER BY submitted_at, id
+LIMIT 20;
+
+-- Q11 月报加班批量读取：某月已批且已核实口径的加班原料（按 work_date 范围，idx_overtime_date_employee）
+EXPLAIN SELECT employee_id, work_date, start_time, end_time, status
+FROM overtime_request
+WHERE work_date >= '2026-12-01' AND work_date < '2027-01-01'
+  AND status = 'APPROVED';
+
+-- Q12 个人加班历史：某职工某月全部加班（idx_overtime_employee_date）
+EXPLAIN SELECT id, work_date, start_time, end_time, status, submitted_at
+FROM overtime_request
+WHERE employee_id = 1 AND work_date >= '2026-12-01' AND work_date < '2027-01-01'
+ORDER BY work_date, id;
+
+-- Q13 工作台待审计数（合并申请与加班两类队列）：各自按状态索引计数
+EXPLAIN SELECT
+  (SELECT COUNT(*) FROM attendance_request WHERE status = 'PENDING') AS pending_requests,
+  (SELECT COUNT(*) FROM overtime_request WHERE status = 'PENDING') AS pending_overtime;
+
+-- Q14 多日假逻辑组读取：按 group_id 聚合同组日行（idx_request_group）
+EXPLAIN SELECT id, employee_id, work_date, status, leave_type, group_id
+FROM attendance_request
+WHERE group_id = 9201
+ORDER BY work_date, id;

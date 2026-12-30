@@ -1,0 +1,31 @@
+== t13 A24 pending baseline self-check ==
+2026-12-29 23:54:03 +0800
+
+-- [1] py_compile --
+PY_COMPILE_OK
+
+-- [2] A24 expected literals --
+exp: 6 {'leave': 2, 'fix': 3, 'overtime': 1}
+A24_LITERALS_OK (summary 6 / rest-day 6 / breakdown leave2-fix3-overtime1)
+
+-- [3] seed-derived pending sources (fresh seed/01+02+05) --
+75:  (1, 1, '2026-06-10', 'FIX_OUT', '18:01:00', '当天离开时忘记打下班卡，实际 18:01 离开公司。', 'PENDING',
+144:  (9101, 1, '2026-12-10', 'FIX_OUT', '18:05:00', '下班时忘记打卡，申请补下班卡。', 'PENDING', '2026-12-10 18:12:00', NULL, NULL, NULL, NULL, NULL),
+147:  (9104, 1, '2026-12-30', 'LEAVE', NULL, '需外出办理个人事务，申请整日假。', 'PENDING', '2026-12-28 09:10:00', NULL, NULL, NULL, 'PERSONAL', 9104),
+150:  (9107, 3, '2026-12-22', 'FIX_IN', '09:00:00', '上班时忘记打卡，申请补上班卡。', 'PENDING', '2026-12-22 18:25:00', NULL, NULL, NULL, NULL, NULL),
+151:  (9201, 2, '2026-12-29', 'LEAVE', NULL, '年底休假，陪同家人。', 'PENDING', '2026-12-28 09:30:00', NULL, NULL, NULL, 'ANNUAL', 9201),
+152:  (9202, 2, '2026-12-30', 'LEAVE', NULL, '年底休假，陪同家人。', 'PENDING', '2026-12-28 09:30:00', NULL, NULL, NULL, 'ANNUAL', 9201),
+153:  (9203, 2, '2026-12-31', 'LEAVE', NULL, '年底休假，陪同家人。', 'PENDING', '2026-12-28 09:30:00', NULL, NULL, NULL, 'ANNUAL', 9201);
+162:  (9303, 2, '2026-12-23', '18:30:00', '20:00:00', '整理月度报表，申请加班。', 'PENDING', '2026-12-23 20:10:00', NULL, NULL, NULL),
+expected: leave logical 2 (9104, 9201 group) + fix 3 (seed/02 #1, 9101, 9107) + overtime 1 (9303) = 6
+
+-- [4] stale-baseline scan (tracked assets, current assertions) --
+NO_STALE_BASELINE_IN_CURRENT_ASSETS
+historical mock snapshot (not current assertion):
+47:  FAIL  A24 休息日 12/26 summary：应到/打卡/请假为 0，待审仍 5
+
+-- [5] doc/build checks --
+48:- 12/28 当日：E01 有原始 IN 08:56，E03 有原始 IN 09:04，E02 无卡；12/28 无已批整日假；待审逻辑申请共 6 条（请假 2：9104 与 9201 组；补卡 3：`seed/02` #1、9101、9107；加班 1：9303）。其中 #1 为 `seed/02` 的 E01 2026-06-10 FIX_OUT 18:01 PENDING（随 `seed/01`+`seed/02` 基线带入；R8 的“部门范围内全部 PENDING 逻辑申请”按字面统计，不按日期过滤），因此全体补卡待审为 3、待审批合计为 6。
+DIFF_CHECK_OK
+
+scope note: full A22-A26/UI acceptance and implementation verification are deferred to the integration acceptance run (8c); this self-check only validates syntax, expected literals, and seed-derived baseline.

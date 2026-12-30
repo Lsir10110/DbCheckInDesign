@@ -17,9 +17,10 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { StatusPill } from "@/components/status-pill"
-import { fetchAttendanceDay } from "@/lib/api"
+import { describeError, fetchAttendanceDay, fetchOvertimeRequests } from "@/lib/api"
 import type { RequestPrefill } from "@/components/request-dialog"
 import {
+  formatDateRange,
   formatDateWithWeekday,
   formatTime,
   formatTimestamp,
@@ -30,10 +31,22 @@ import { useSession } from "@/lib/session"
 import {
   DAY_ACTION_META,
   DAY_STATUS_META,
+  leaveTypeLabel,
+  OVERTIME_KIND_META,
+  OVERTIME_STATUS_META,
+  OVERTIME_VERIFICATION_META,
   REQUEST_KIND_META,
   REQUEST_STATUS_META,
 } from "@/lib/status"
-import type { CardSource, DayAction, DayResult, Employee, RequestKind } from "@/lib/types"
+import type {
+  CardSource,
+  DayAction,
+  DayResult,
+  Employee,
+  OvertimeRecord,
+  RequestKind,
+  RequestRecord,
+} from "@/lib/types"
 import { useQuery } from "@/lib/use-api"
 
 function effectiveStateFor(
@@ -144,8 +157,25 @@ export function DayDetailSheet({
     [open, workDate, employeeId, isAdmin],
     open && !!workDate,
   )
+  const overtimeQuery = useQuery(
+    () =>
+      fetchOvertimeRequests({
+        month: workDate ? workDate.slice(0, 7) : "",
+        employeeId: isAdmin ? employeeId : undefined,
+        page: 1,
+        size: 100,
+      }),
+    [open, workDate, employeeId, isAdmin],
+    open && !!workDate && (!isAdmin || !!employeeId),
+  )
   const result: DayResult | null = open && workDate ? query.data : null
   const meta = result ? DAY_STATUS_META[result.day_status] : null
+  const approvedOvertimes: OvertimeRecord[] =
+    open && workDate
+      ? (overtimeQuery.data?.items ?? []).filter(
+          (record) => record.workDate === workDate && record.status === "APPROVED",
+        )
+      : []
   const pendingRequests = result?.requests.filter((request) => request.status === "PENDING") ?? []
   const timeline = result
     ? result.requests.slice().sort((a, b) => b.submittedAt.localeCompare(a.submittedAt))
@@ -184,6 +214,20 @@ export function DayDetailSheet({
     })
   }
 
+  function requestTitle(request: RequestRecord): string {
+    if (request.kind === "LEAVE") {
+      return `请假 · ${leaveTypeLabel(request.leaveType)}`
+    }
+    return `${REQUEST_KIND_META[request.kind].label}${request.proposedTime ? ` · ${formatTime(request.proposedTime)}` : ""}`
+  }
+
+  function pendingLabel(request: RequestRecord): string {
+    if (request.kind === "LEAVE") {
+      return `请假（${leaveTypeLabel(request.leaveType)}）`
+    }
+    return REQUEST_KIND_META[request.kind].label
+  }
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full gap-0 p-0 sm:max-w-[500px]">
@@ -195,6 +239,11 @@ export function DayDetailSheet({
                   {formatDateWithWeekday(workDate)}
                 </SheetTitle>
                 {meta && <StatusPill meta={meta} />}
+                {result?.day_status === "LEAVE" && result.leave_type && (
+                  <span className="inline-flex h-5 items-center rounded-md border bg-[#fbfaf7] px-1.5 text-[12px] font-medium leading-none text-foreground/80">
+                    {leaveTypeLabel(result.leave_type)}
+                  </span>
+                )}
               </div>
               <SheetDescription className="text-[13px] leading-5">
                 {employeeName}
@@ -253,9 +302,7 @@ export function DayDetailSheet({
                       <div className="flex gap-2 rounded-lg border border-status-abnormal/25 bg-status-abnormal-soft px-3 py-2.5 text-[12px] leading-5 text-status-abnormal">
                         <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                         <p>
-                          {pendingRequests
-                            .map((request) => REQUEST_KIND_META[request.kind].label)
-                            .join("、")}
+                          {pendingRequests.map(pendingLabel).join("、")}
                           仍在等待审批，批准前不会改变当日结果。
                         </p>
                       </div>
@@ -274,6 +321,101 @@ export function DayDetailSheet({
                         </li>
                       ))}
                     </ul>
+                  </SheetSection>
+
+                  <SheetSection title="已批准加班">
+                    {overtimeQuery.error && (
+                      <div
+                        role="alert"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-status-abnormal/30 bg-status-abnormal-soft px-3 py-2 text-[12px] leading-5 text-status-abnormal"
+                      >
+                        <span className="min-w-0 break-words">
+                          {describeError(overtimeQuery.error)}
+                          {approvedOvertimes.length > 0
+                            ? "（当前显示的是上一次成功结果）"
+                            : ""}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={overtimeQuery.reload}
+                          className="shrink-0 rounded-md border border-current/30 bg-card px-2 py-0.5 text-[12px] font-medium text-status-abnormal hover:bg-white"
+                        >
+                          重试
+                        </button>
+                      </div>
+                    )}
+                    {overtimeQuery.loading && approvedOvertimes.length === 0 ? (
+                      <p className="rounded-lg border border-dashed bg-muted/20 px-4 py-3 text-center text-[12px] text-muted-foreground">
+                        正在读取当日加班记录…
+                      </p>
+                    ) : approvedOvertimes.length === 0 ? (
+                      !overtimeQuery.error && (
+                        <p className="rounded-lg border border-dashed bg-muted/20 px-4 py-3 text-center text-[12px] text-muted-foreground">
+                          当日暂无已批准加班。
+                        </p>
+                      )
+                    ) : (
+                      <div className="space-y-3">
+                        {approvedOvertimes.map((record) => {
+                          const Icon = OVERTIME_KIND_META.icon
+                          const verifyMeta = record.verificationStatus
+                            ? OVERTIME_VERIFICATION_META[record.verificationStatus]
+                            : null
+                          return (
+                            <article
+                              key={record.id}
+                              className="rounded-lg border bg-card px-3.5 py-3.5"
+                            >
+                              <div className="flex items-start justify-between gap-3">
+                                <div className="flex min-w-0 items-center gap-2.5">
+                                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/35 text-muted-foreground">
+                                    <Icon
+                                      className="size-3.5"
+                                      aria-hidden="true"
+                                    />
+                                  </span>
+                                  <div className="min-w-0">
+                                    <p className="text-[13px] font-medium leading-5 tabular-nums">
+                                      加班 · {formatTime(record.startTime)}–
+                                      {formatTime(record.endTime)}
+                                    </p>
+                                    <p className="text-[12px] leading-4 text-muted-foreground tabular-nums">
+                                      #{record.id} · 提交于{" "}
+                                      {formatTimestamp(record.submittedAt)}
+                                    </p>
+                                  </div>
+                                </div>
+                                <div className="flex shrink-0 flex-col items-end gap-1">
+                                  <StatusPill
+                                    meta={OVERTIME_STATUS_META[record.status]}
+                                  />
+                                  {verifyMeta && (
+                                    <StatusPill meta={verifyMeta} />
+                                  )}
+                                </div>
+                              </div>
+                              <p className="mt-3 rounded-md bg-muted/35 px-3 py-2 text-[12px] leading-5 text-foreground/80">
+                                {record.reason}
+                              </p>
+                              <p className="mt-2.5 text-[12px] leading-5 text-muted-foreground">
+                                {record.verificationStatus === "VERIFIED" &&
+                                record.overtimeMinutes !== null &&
+                                record.overtimeHours !== null
+                                  ? `有效卡 ${record.effectiveIn ? formatTime(record.effectiveIn) : "—"}–${record.effectiveOut ? formatTime(record.effectiveOut) : "—"}，核定 ${record.overtimeMinutes} 分钟（${record.overtimeHours.toFixed(2)} 小时），计入月报。`
+                                  : record.verificationStatus === "WAIT_VERIFY"
+                                    ? "有效上下班卡未齐全，标记待核实，暂不计入月报与导出。"
+                                    : "待核定。"}
+                              </p>
+                              {record.reviewComment && (
+                                <p className="mt-2 text-[12px] leading-5 text-muted-foreground">
+                                  审批意见：{record.reviewComment}
+                                </p>
+                              )}
+                            </article>
+                          )
+                        })}
+                      </div>
+                    )}
                   </SheetSection>
 
                   <SheetSection title="申请时间线">
@@ -299,14 +441,17 @@ export function DayDetailSheet({
                                   </span>
                                   <div className="min-w-0">
                                     <p className="text-[13px] font-medium leading-5">
-                                      {kindMeta.label}
-                                      {request.proposedTime
-                                        ? ` · ${formatTime(request.proposedTime)}`
-                                        : ""}
+                                      {requestTitle(request)}
                                     </p>
                                     <p className="text-[12px] leading-4 text-muted-foreground tabular-nums">
                                       #{request.id} · 提交于 {formatTimestamp(request.submittedAt)}
                                     </p>
+                                    {request.days > 1 && (
+                                      <p className="text-[12px] leading-4 text-muted-foreground tabular-nums">
+                                        {formatDateRange(request.workDate, request.endDate)}{" "}
+                                        · 共 {request.days} 个工作日
+                                      </p>
+                                    )}
                                   </div>
                                 </div>
                                 <StatusPill meta={statusMeta} />

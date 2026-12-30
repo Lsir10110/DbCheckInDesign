@@ -7,14 +7,24 @@ import {
   CircleX,
   Clock3,
   Coffee,
+  BadgeCheck,
+  Hourglass,
   LogIn,
   LogOut,
   PencilLine,
+  Timer,
   TriangleAlert,
   Undo2,
   type LucideIcon,
 } from "lucide-react"
-import type { DayAction, DayStatus, RequestKind, RequestStatus } from "./types"
+import type {
+  DayAction,
+  DayStatus,
+  LeaveType,
+  OvertimeVerificationStatus,
+  RequestKind,
+  RequestStatus,
+} from "./types"
 
 export interface StatusMeta {
   label: string
@@ -101,9 +111,22 @@ export const DAY_STATUS_META: Record<DayStatus, StatusMeta> = {
 }
 
 export const REQUEST_KIND_META: Record<RequestKind, { label: string; icon: LucideIcon }> = {
-  LEAVE: { label: "整日假", icon: CalendarMinus },
+  LEAVE: { label: "请假", icon: CalendarMinus },
   FIX_IN: { label: "补上班卡", icon: LogIn },
   FIX_OUT: { label: "补下班卡", icon: LogOut },
+}
+
+export const LEAVE_TYPE_META: Record<LeaveType, { label: string }> = {
+  PERSONAL: { label: "事假" },
+  SICK: { label: "病假" },
+  ANNUAL: { label: "年假" },
+}
+
+export const LEAVE_TYPE_ORDER: LeaveType[] = ["PERSONAL", "SICK", "ANNUAL"]
+
+export function leaveTypeLabel(type: LeaveType | null | undefined): string {
+  if (!type) return "请假"
+  return LEAVE_TYPE_META[type]?.label ?? "请假"
 }
 
 export const REQUEST_STATUS_META: Record<RequestStatus, StatusMeta> = {
@@ -144,9 +167,40 @@ export const REQUEST_STATUS_META: Record<RequestStatus, StatusMeta> = {
 export const DAY_ACTION_META: Record<DayAction, { label: string; icon: LucideIcon }> = {
   PUNCH_IN: { label: "打上班卡", icon: LogIn },
   PUNCH_OUT: { label: "打下班卡", icon: LogOut },
-  APPLY_LEAVE: { label: "申请整日假", icon: CalendarMinus },
+  APPLY_LEAVE: { label: "申请请假", icon: CalendarMinus },
   APPLY_FIX_IN: { label: "申请补上班卡", icon: PencilLine },
   APPLY_FIX_OUT: { label: "申请补下班卡", icon: PencilLine },
+}
+
+export const OVERTIME_KIND_META: { label: string; icon: LucideIcon } = {
+  label: "加班",
+  icon: Timer,
+}
+
+export const OVERTIME_STATUS_META: Record<RequestStatus, StatusMeta> = {
+  PENDING: { ...REQUEST_STATUS_META.PENDING, label: "待审批" },
+  APPROVED: { ...REQUEST_STATUS_META.APPROVED, label: "已批准" },
+  REJECTED: { ...REQUEST_STATUS_META.REJECTED, label: "已驳回" },
+  CANCELLED: { ...REQUEST_STATUS_META.CANCELLED, label: "已撤回" },
+}
+
+export const OVERTIME_VERIFICATION_META: Record<OvertimeVerificationStatus, StatusMeta> = {
+  WAIT_VERIFY: {
+    label: "待核实",
+    icon: Hourglass,
+    text: "text-status-abnormal",
+    bg: "bg-status-abnormal-soft",
+    border: "border-status-abnormal/25",
+    dot: "bg-status-abnormal",
+  },
+  VERIFIED: {
+    label: "已核定",
+    icon: BadgeCheck,
+    text: "text-status-normal",
+    bg: "bg-status-normal-soft",
+    border: "border-status-normal/25",
+    dot: "bg-status-normal",
+  },
 }
 
 export const DAY_STATUS_ORDER: DayStatus[] = [

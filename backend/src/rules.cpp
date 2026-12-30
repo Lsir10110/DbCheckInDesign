@@ -1,6 +1,7 @@
 #include "rules.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -43,6 +44,56 @@ std::string minutes_reason(int late, int early) {
 int ceil_minutes(int seconds) {
   if (seconds <= 0) return 0;
   return (seconds + 59) / 60;
+}
+
+double overtime_hours_from_minutes(uint64_t minutes) {
+  return std::round(static_cast<double>(minutes) * 100.0 / 60.0) / 100.0;
+}
+
+OvertimeDerived compute_overtime(const std::string& employee_no, const std::string& work_date,
+                                 const std::string& start_time, const std::string& end_time,
+                                 const std::string& status, const RawCards& raw,
+                                 const ApprovedCards& approved) {
+  // R4 有效卡口径：原始卡优先，缺失则取已批准补卡；同向并存为数据异常。
+  if (raw.raw_in && approved.fix_in) {
+    throw data_inconsistent("职工 " + employee_no + " 在 " + work_date +
+                            " 同时存在原始上班卡与已批准补上班卡");
+  }
+  if (raw.raw_out && approved.fix_out) {
+    throw data_inconsistent("职工 " + employee_no + " 在 " + work_date +
+                            " 同时存在原始下班卡与已批准补下班卡");
+  }
+  OvertimeDerived out;
+  if (raw.raw_in) {
+    out.effective_in = raw.raw_in;
+  } else if (approved.fix_in) {
+    out.effective_in = approved.fix_in;
+  }
+  if (raw.raw_out) {
+    out.effective_out = raw.raw_out;
+  } else if (approved.fix_out) {
+    out.effective_out = approved.fix_out;
+  }
+  if (status != "APPROVED") return out;
+
+  if (!out.effective_in || !out.effective_out) {
+    out.verification_status = "WAIT_VERIFY";
+    return out;
+  }
+  const int eff_in = time_to_seconds(*out.effective_in);
+  const int eff_out = time_to_seconds(*out.effective_out);
+  if (eff_in >= eff_out) {
+    out.verification_status = "WAIT_VERIFY";
+    return out;
+  }
+  out.verification_status = "VERIFIED";
+  const int start = time_to_seconds(start_time);
+  const int end = time_to_seconds(end_time);
+  const int overlap = std::max(0, std::min(end, eff_out) - std::max(start, eff_in));
+  const uint64_t minutes = static_cast<uint64_t>(ceil_minutes(overlap));
+  out.overtime_minutes = minutes;
+  out.overtime_hours = overtime_hours_from_minutes(minutes);
+  return out;
 }
 
 bool is_employed_on(const EmployeeInfo& employee, const std::string& date) {
@@ -214,6 +265,7 @@ DayResult compute_day(const EmployeeInfo& employee, const std::string& date,
   // 已结束的工作日。
   if (r.leave_approved) {
     r.day_status = "LEAVE";
+    r.leave_type = approved.leave_type;
     r.reasons.push_back("已批准整日假");
     append_pending_reasons(r, pending);
     return r;
@@ -286,6 +338,7 @@ void to_json(Json& j, const DayResult& r) {
       {"in_request_id", opt(r.in_request_id)},
       {"out_request_id", opt(r.out_request_id)},
       {"leave_request_id", opt(r.leave_request_id)},
+      {"leave_type", opt(r.leave_type)},
       {"late_minutes", opt_int(r.late_minutes)},
       {"early_minutes", opt_int(r.early_minutes)},
       {"missing_direction", opt(r.missing_direction)},

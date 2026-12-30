@@ -1,11 +1,20 @@
 import type {
   AuthSession,
   CalendarDay,
+  DashboardAbnormal,
+  DashboardAbnormalItem,
+  DashboardSummary,
+  DashboardTrend,
+  DashboardTrendPoint,
   DayResult,
   Department,
   Employee,
+  LeaveType,
   MonthCalendar,
   MonthlyReport,
+  OvertimeRecord,
+  OvertimeVerificationStatus,
+  PasswordResetResult,
   ReportRow,
   ReportTotals,
   RequestKind,
@@ -27,6 +36,7 @@ export class ApiError extends Error {
   field: string | null
   requestId: string | null
   missingDates: string[]
+  conflictDates: string[]
 
   constructor(init: {
     status: number
@@ -35,6 +45,7 @@ export class ApiError extends Error {
     field?: string | null
     requestId?: string | null
     missingDates?: string[]
+    conflictDates?: string[]
   }) {
     super(init.message)
     this.name = "ApiError"
@@ -43,6 +54,7 @@ export class ApiError extends Error {
     this.field = init.field ?? null
     this.requestId = init.requestId ?? null
     this.missingDates = init.missingDates ?? []
+    this.conflictDates = init.conflictDates ?? []
   }
 }
 
@@ -63,6 +75,7 @@ export function describeError(error: ApiError | null): string {
 
 let csrfToken: string | null = null
 let unauthorizedHandler: (() => void) | null = null
+let passwordChangeRequiredHandler: (() => void) | null = null
 
 export function setCsrfToken(token: string | null): void {
   csrfToken = token
@@ -70,6 +83,11 @@ export function setCsrfToken(token: string | null): void {
 
 export function setUnauthorizedHandler(handler: (() => void) | null): void {
   unauthorizedHandler = handler
+}
+
+/** 受限会话访问业务接口时收到 403 PASSWORD_CHANGE_REQUIRED 的全局处理。 */
+export function setPasswordChangeRequiredHandler(handler: (() => void) | null): void {
+  passwordChangeRequiredHandler = handler
 }
 
 function localAsOf(): string {
@@ -131,22 +149,12 @@ async function request<T>(
   }
 
   if (!response.ok) {
-    const body = (payload && typeof payload === "object" ? payload : {}) as Record<string, unknown>
-    const error = new ApiError({
-      status: response.status,
-      code: typeof body.code === "string" && body.code ? body.code : `HTTP_${response.status}`,
-      message:
-        typeof body.message === "string" && body.message
-          ? body.message
-          : "请求失败，请稍后重试",
-      field: typeof body.field === "string" ? body.field : null,
-      requestId: typeof body.request_id === "string" ? body.request_id : null,
-      missingDates: Array.isArray(body.missing_dates)
-        ? body.missing_dates.filter((item): item is string => typeof item === "string")
-        : [],
-    })
+    const error = errorFromPayload(response.status, payload)
     if (response.status === 401 && !options.suppressUnauthorized) {
       unauthorizedHandler?.()
+    }
+    if (response.status === 403 && error.code === "PASSWORD_CHANGE_REQUIRED") {
+      passwordChangeRequiredHandler?.()
     }
     throw error
   }
@@ -156,6 +164,26 @@ async function request<T>(
     data: envelope.data as T,
     asOf: typeof envelope.as_of === "string" && envelope.as_of ? envelope.as_of : localAsOf(),
   }
+}
+
+function stringList(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string" && item !== "")
+    : []
+}
+
+function errorFromPayload(status: number, payload: unknown): ApiError {
+  const body = (payload && typeof payload === "object" ? payload : {}) as Record<string, unknown>
+  return new ApiError({
+    status,
+    code: typeof body.code === "string" && body.code ? body.code : `HTTP_${status}`,
+    message:
+      typeof body.message === "string" && body.message ? body.message : "请求失败，请稍后重试",
+    field: typeof body.field === "string" ? body.field : null,
+    requestId: typeof body.request_id === "string" ? body.request_id : null,
+    missingDates: stringList(body.missing_dates),
+    conflictDates: stringList(body.conflict_dates),
+  })
 }
 
 function idText(value: unknown): string {
@@ -172,6 +200,30 @@ function nullableString(value: unknown): string | null {
   return typeof value === "string" && value !== "" ? value : null
 }
 
+function numberOr(value: unknown, fallback = 0): number {
+  if (typeof value === "number" && Number.isFinite(value)) return value
+  const parsed = Number(value)
+  return value === null || value === undefined || value === "" || !Number.isFinite(parsed)
+    ? fallback
+    : parsed
+}
+
+function nullableNumber(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return null
+  const parsed = typeof value === "number" ? value : Number(value)
+  return Number.isFinite(parsed) ? parsed : null
+}
+
+function toLeaveType(value: unknown): LeaveType | null {
+  return value === "PERSONAL" || value === "SICK" || value === "ANNUAL" ? value : null
+}
+
+function toRequestStatus(value: unknown): RequestStatus {
+  return value === "APPROVED" || value === "REJECTED" || value === "CANCELLED"
+    ? value
+    : "PENDING"
+}
+
 /* ------------------------------------------------------------------ */
 /* 会话                                                                */
 /* ------------------------------------------------------------------ */
@@ -185,6 +237,7 @@ interface SessionDto {
   department_id?: unknown
   department_name?: string | null
   csrf_token?: string
+  must_change_password?: boolean
 }
 
 function mapSession(dto: SessionDto): AuthSession {
@@ -199,6 +252,7 @@ function mapSession(dto: SessionDto): AuthSession {
         ? null
         : idText(dto.department_id),
     departmentName: nullableString(dto.department_name),
+    mustChangePassword: dto.must_change_password === true,
   }
 }
 
@@ -223,6 +277,34 @@ export async function logout(): Promise<void> {
     await request<null>("DELETE", "/session")
   } finally {
     setCsrfToken(null)
+  }
+}
+
+export async function changePassword(
+  oldPassword: string,
+  newPassword: string,
+): Promise<ApiResult<null>> {
+  return request<null>("POST", "/session/password", {
+    body: { old_password: oldPassword, new_password: newPassword },
+    suppressUnauthorized: true,
+  })
+}
+
+export async function resetEmployeePassword(
+  employeeId: string,
+): Promise<ApiResult<PasswordResetResult>> {
+  const result = await request<{
+    employee_id?: unknown
+    username?: string
+    temporary_password?: string
+  }>("POST", `/employees/${encodeURIComponent(employeeId)}/password-reset`)
+  return {
+    data: {
+      employeeId: idText(result.data?.employee_id) || employeeId,
+      username: asString(result.data?.username),
+      temporaryPassword: asString(result.data?.temporary_password),
+    },
+    asOf: result.asOf,
   }
 }
 
@@ -426,22 +508,31 @@ export async function adjustCalendar(
 function toRequestRecord(raw: unknown): RequestRecord {
   const dto = (raw ?? {}) as Record<string, unknown>
   const kind = dto.kind === "LEAVE" || dto.kind === "FIX_IN" || dto.kind === "FIX_OUT" ? dto.kind : "LEAVE"
-  const status =
-    dto.status === "APPROVED" || dto.status === "REJECTED" || dto.status === "CANCELLED"
-      ? dto.status
-      : "PENDING"
+  const id = idText(dto.id)
+  const workDate = asString(dto.work_date)
+  const rawWorkDates = stringList(dto.work_dates)
+  const workDates = rawWorkDates.length > 0 ? rawWorkDates : workDate ? [workDate] : []
+  const endDate = nullableString(dto.end_date) ?? workDates[workDates.length - 1] ?? workDate
   return {
-    id: idText(dto.id),
+    id,
+    groupId: idText(dto.group_id) || id,
     employeeId: idText(dto.employee_id),
     employeeNo: asString(dto.employee_no),
     employeeName: asString(dto.employee_name),
     departmentId: idText(dto.department_id),
     departmentName: asString(dto.department_name),
-    workDate: asString(dto.work_date),
+    workDate: workDate || workDates[0] || "",
+    endDate,
+    workDates,
+    days:
+      typeof dto.days === "number" && Number.isFinite(dto.days)
+        ? dto.days
+        : workDates.length || (workDate ? 1 : 0),
     kind: kind as RequestKind,
+    leaveType: toLeaveType(dto.leave_type),
     proposedTime: nullableString(dto.proposed_time),
     reason: asString(dto.reason),
-    status: status as RequestStatus,
+    status: toRequestStatus(dto.status),
     submittedAt: asString(dto.submitted_at),
     handledBy: dto.handled_by === null || dto.handled_by === undefined ? null : idText(dto.handled_by),
     handlerName: nullableString(dto.handler_name),
@@ -469,6 +560,7 @@ function toDayResult(raw: unknown): DayResult {
         ? dto.missing_direction
         : null,
     leave_approved: dto.leave_approved === true,
+    leave_type: toLeaveType(dto.leave_type),
     pending_kinds: list(dto.pending_kinds) as DayResult["pending_kinds"],
     allowed_actions: list(dto.allowed_actions) as DayResult["allowed_actions"],
     reasons: list(dto.reasons).filter((item): item is string => typeof item === "string"),
@@ -583,31 +675,39 @@ export async function fetchRequests(query: {
   }
 }
 
-export interface CreateRequestInput {
-  workDate: string
-  kind: RequestKind
-  proposedTime?: string
-  reason: string
-}
+export type CreateRequestInput =
+  | {
+      kind: "LEAVE"
+      leaveType: LeaveType
+      startDate: string
+      endDate: string
+      reason: string
+    }
+  | {
+      kind: "FIX_IN" | "FIX_OUT"
+      workDate: string
+      proposedTime?: string
+      reason: string
+    }
 
-export async function createRequest(
-  input: CreateRequestInput,
-): Promise<ApiResult<{ id: string; status: RequestStatus }>> {
-  const result = await request<{ id?: unknown; status?: string }>("POST", "/requests", {
-    body: {
-      work_date: input.workDate,
-      kind: input.kind,
-      ...(input.kind === "LEAVE" ? {} : { proposed_time: input.proposedTime }),
-      reason: input.reason,
-    },
-  })
-  return {
-    data: {
-      id: idText(result.data?.id),
-      status: (result.data?.status === "APPROVED" ? "APPROVED" : "PENDING") as RequestStatus,
-    },
-    asOf: result.asOf,
-  }
+export async function createRequest(input: CreateRequestInput): Promise<ApiResult<RequestRecord>> {
+  const body =
+    input.kind === "LEAVE"
+      ? {
+          kind: input.kind,
+          leave_type: input.leaveType,
+          start_date: input.startDate,
+          end_date: input.endDate,
+          reason: input.reason,
+        }
+      : {
+          kind: input.kind,
+          work_date: input.workDate,
+          ...(input.proposedTime ? { proposed_time: input.proposedTime } : {}),
+          reason: input.reason,
+        }
+  const result = await request<unknown>("POST", "/requests", { body })
+  return { data: toRequestRecord(result.data), asOf: result.asOf }
 }
 
 export async function cancelRequest(id: string): Promise<ApiResult<RequestRecord>> {
@@ -630,6 +730,226 @@ export async function reviewRequest(
 }
 
 /* ------------------------------------------------------------------ */
+/* 加班                                                                */
+/* ------------------------------------------------------------------ */
+
+function toOvertimeRecord(raw: unknown): OvertimeRecord {
+  const dto = (raw ?? {}) as Record<string, unknown>
+  const verificationStatus = dto.verification_status
+  const verification: OvertimeVerificationStatus | null =
+    verificationStatus === "WAIT_VERIFY" || verificationStatus === "VERIFIED"
+      ? verificationStatus
+      : null
+  return {
+    id: idText(dto.id),
+    employeeId: idText(dto.employee_id),
+    employeeNo: asString(dto.employee_no),
+    employeeName: asString(dto.employee_name),
+    departmentId: idText(dto.department_id),
+    departmentName: asString(dto.department_name),
+    workDate: asString(dto.work_date),
+    startTime: asString(dto.start_time),
+    endTime: asString(dto.end_time),
+    reason: asString(dto.reason),
+    status: toRequestStatus(dto.status),
+    submittedAt: asString(dto.submitted_at),
+    handledBy: dto.handled_by === null || dto.handled_by === undefined ? null : idText(dto.handled_by),
+    handlerName: nullableString(dto.handler_name),
+    handledAt: nullableString(dto.handled_at),
+    reviewComment: nullableString(dto.review_comment),
+    verificationStatus: verification,
+    effectiveIn: nullableString(dto.effective_in),
+    effectiveOut: nullableString(dto.effective_out),
+    overtimeMinutes: nullableNumber(dto.overtime_minutes),
+    overtimeHours: nullableNumber(dto.overtime_hours),
+  }
+}
+
+export interface OvertimeList {
+  items: OvertimeRecord[]
+  total: number
+  page: number
+  size: number
+}
+
+export async function fetchOvertimeRequests(query: {
+  month?: string
+  status?: RequestStatus
+  employeeId?: string
+  page?: number
+  size?: number
+} = {}): Promise<ApiResult<OvertimeList>> {
+  const result = await request<{
+    items?: unknown[]
+    total?: number
+    page?: number
+    size?: number
+  }>("GET", "/overtime-requests", {
+    query: {
+      month: query.month,
+      status: query.status,
+      employee_id: query.employeeId,
+      page: query.page ?? 1,
+      size: query.size ?? 100,
+    },
+  })
+  const items = Array.isArray(result.data?.items) ? result.data.items.map(toOvertimeRecord) : []
+  return {
+    data: {
+      items,
+      total: result.data?.total ?? items.length,
+      page: result.data?.page ?? query.page ?? 1,
+      size: result.data?.size ?? query.size ?? 100,
+    },
+    asOf: result.asOf,
+  }
+}
+
+export interface CreateOvertimeInput {
+  workDate: string
+  startTime: string
+  endTime: string
+  reason: string
+}
+
+export async function createOvertimeRequest(
+  input: CreateOvertimeInput,
+): Promise<ApiResult<OvertimeRecord>> {
+  const result = await request<unknown>("POST", "/overtime-requests", {
+    body: {
+      work_date: input.workDate,
+      start_time: input.startTime,
+      end_time: input.endTime,
+      reason: input.reason,
+    },
+  })
+  return { data: toOvertimeRecord(result.data), asOf: result.asOf }
+}
+
+export async function cancelOvertimeRequest(id: string): Promise<ApiResult<OvertimeRecord>> {
+  const result = await request<unknown>("POST", `/overtime-requests/${encodeURIComponent(id)}/cancel`)
+  return { data: toOvertimeRecord(result.data), asOf: result.asOf }
+}
+
+export async function reviewOvertimeRequest(
+  id: string,
+  decision: "APPROVED" | "REJECTED",
+  comment?: string,
+): Promise<ApiResult<OvertimeRecord>> {
+  const result = await request<unknown>("POST", `/overtime-requests/${encodeURIComponent(id)}/review`, {
+    body: {
+      decision,
+      ...(comment ? { comment } : {}),
+    },
+  })
+  return { data: toOvertimeRecord(result.data), asOf: result.asOf }
+}
+
+/* ------------------------------------------------------------------ */
+/* 工作台                                                              */
+/* ------------------------------------------------------------------ */
+
+export async function fetchDashboardSummary(
+  departmentId?: string,
+): Promise<ApiResult<DashboardSummary>> {
+  const result = await request<Record<string, unknown>>("GET", "/dashboard/summary", {
+    query: { department_id: departmentId },
+  })
+  const dto = (result.data ?? {}) as Record<string, unknown>
+  const byType = (dto.on_leave_by_type ?? {}) as Record<string, unknown>
+  const breakdown = (dto.pending_breakdown ?? {}) as Record<string, unknown>
+  return {
+    data: {
+      date: asString(dto.date),
+      isWorkday: dto.is_workday === true,
+      expectedToday: numberOr(dto.expected_today),
+      punchedInToday: numberOr(dto.punched_in_today),
+      onLeaveToday: numberOr(dto.on_leave_today),
+      onLeaveByType: {
+        personal: numberOr(byType.personal),
+        sick: numberOr(byType.sick),
+        annual: numberOr(byType.annual),
+      },
+      pendingApprovals: numberOr(dto.pending_approvals),
+      pendingBreakdown: {
+        leave: numberOr(breakdown.leave),
+        fix: numberOr(breakdown.fix),
+        overtime: numberOr(breakdown.overtime),
+      },
+    },
+    asOf: result.asOf,
+  }
+}
+
+export async function fetchDashboardTrend(departmentId?: string): Promise<ApiResult<DashboardTrend>> {
+  const result = await request<Record<string, unknown>>("GET", "/dashboard/trend", {
+    query: { department_id: departmentId },
+  })
+  const dto = (result.data ?? {}) as Record<string, unknown>
+  const points: DashboardTrendPoint[] = Array.isArray(dto.points)
+    ? dto.points.map((raw) => {
+        const item = (raw ?? {}) as Record<string, unknown>
+        const isWorkday = item.is_workday === true
+        return {
+          date: asString(item.date),
+          isWorkday,
+          expected: isWorkday ? nullableNumber(item.expected) : null,
+          complete: isWorkday ? nullableNumber(item.complete) : null,
+          completeRate: isWorkday ? nullableNumber(item.complete_rate) : null,
+          abnormalCount: isWorkday ? nullableNumber(item.abnormal_count) : null,
+        }
+      })
+    : []
+  return {
+    data: {
+      from: asString(dto.from),
+      to: asString(dto.to),
+      points,
+    },
+    asOf: result.asOf,
+  }
+}
+
+export async function fetchDashboardAbnormal(query: {
+  date: string
+  departmentId?: string
+}): Promise<ApiResult<DashboardAbnormal>> {
+  const result = await request<Record<string, unknown>>("GET", "/dashboard/abnormal", {
+    query: { date: query.date, department_id: query.departmentId },
+  })
+  const dto = (result.data ?? {}) as Record<string, unknown>
+  const items: DashboardAbnormalItem[] = Array.isArray(dto.items)
+    ? dto.items.map((raw) => {
+        const item = (raw ?? {}) as Record<string, unknown>
+        const missingDirection =
+          item.missing_direction === "IN" || item.missing_direction === "OUT"
+            ? item.missing_direction
+            : null
+        return {
+          employeeId: idText(item.employee_id),
+          employeeNo: asString(item.employee_no),
+          name: asString(item.name),
+          departmentId: idText(item.department_id),
+          departmentName: asString(item.department_name),
+          dayStatus: asString(item.day_status, "ABNORMAL") as DashboardAbnormalItem["dayStatus"],
+          lateMinutes: nullableNumber(item.late_minutes),
+          earlyMinutes: nullableNumber(item.early_minutes),
+          missingDirection,
+          reasons: stringList(item.reasons),
+        }
+      })
+    : []
+  return {
+    data: {
+      date: asString(dto.date, query.date),
+      total: numberOr(dto.total, items.length),
+      items,
+    },
+    asOf: result.asOf,
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* 月报                                                                */
 /* ------------------------------------------------------------------ */
 
@@ -646,6 +966,8 @@ const REPORT_NUMBER_FIELDS = [
   "early_days",
   "late_minutes",
   "early_minutes",
+  "overtime_minutes",
+  "overtime_hours",
 ] as const
 
 function reportNumber(dto: Record<string, unknown>, key: string): number {
@@ -696,6 +1018,8 @@ const EMPTY_TOTALS: ReportTotals = {
   early_days: 0,
   late_minutes: 0,
   early_minutes: 0,
+  overtime_minutes: 0,
+  overtime_hours: 0,
 }
 
 export async function fetchMonthlyReport(query: {
@@ -726,4 +1050,67 @@ export async function fetchMonthlyReport(query: {
     },
     asOf: result.asOf,
   }
+}
+
+function parseExportFilename(disposition: string): string | null {
+  const utf8 = /filename\*=UTF-8''([^;]+)/i.exec(disposition)
+  if (utf8?.[1]) {
+    try {
+      return decodeURIComponent(utf8[1].trim())
+    } catch {
+      /* 回退到普通 filename */
+    }
+  }
+  const plain = /filename="?([^";]+)"?/i.exec(disposition)
+  return plain?.[1]?.trim() || null
+}
+
+export interface ExportFile {
+  blob: Blob
+  filename: string
+}
+
+/** 导出月报 Excel；失败时与服务端 JSON 错误语义保持一致。 */
+export async function exportMonthlyReport(query: {
+  month: string
+  departmentId?: string
+}): Promise<ExportFile> {
+  const params = new URLSearchParams({ month: query.month })
+  if (query.departmentId) params.set("department_id", query.departmentId)
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE}/reports/monthly/export?${params.toString()}`, {
+      method: "GET",
+      credentials: "include",
+      headers: { Accept: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
+    })
+  } catch {
+    throw new ApiError({
+      status: 0,
+      code: "NETWORK_ERROR",
+      message: "无法连接到服务，请确认后端已启动并稍后重试",
+    })
+  }
+  if (!response.ok) {
+    let payload: unknown = null
+    const text = await response.text()
+    if (text) {
+      try {
+        payload = JSON.parse(text)
+      } catch {
+        payload = null
+      }
+    }
+    const error = errorFromPayload(response.status, payload)
+    if (response.status === 401) unauthorizedHandler?.()
+    if (response.status === 403 && error.code === "PASSWORD_CHANGE_REQUIRED") {
+      passwordChangeRequiredHandler?.()
+    }
+    throw error
+  }
+  const blob = await response.blob()
+  const filename =
+    parseExportFilename(response.headers.get("Content-Disposition") ?? "") ||
+    `attendance-monthly-${query.month}.xlsx`
+  return { blob, filename }
 }

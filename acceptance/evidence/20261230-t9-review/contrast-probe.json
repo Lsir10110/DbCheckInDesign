@@ -1,0 +1,16 @@
+{
+  "admin /dashboard @1440": [],
+  "admin /approvals @1440": [],
+  "admin /reports @1440": [],
+  "admin /base @1440": [],
+  "e01 /today @1440": [],
+  "e01 /requests @1440": [],
+  "e01 /reports @1440": [],
+  "admin /dashboard @375": [],
+  "admin /approvals @375": [],
+  "admin /reports @375": [],
+  "admin /base @375": [],
+  "e01 /today @375": [],
+  "e01 /requests @375": [],
+  "e01 /reports @375": []
+}

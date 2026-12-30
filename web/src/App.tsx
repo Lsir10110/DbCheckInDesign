@@ -3,10 +3,12 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom"
 import { AppShell } from "@/components/app-shell"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { homePathForRole, SessionProvider, useSession } from "@/lib/session"
+import { landingPath, SessionProvider, useSession } from "@/lib/session"
 import type { Role } from "@/lib/types"
 import { ApprovalsPage } from "@/pages/approvals"
 import { BaseDataPage } from "@/pages/base"
+import { ChangePasswordPage } from "@/pages/change-password"
+import { DashboardPage } from "@/pages/dashboard"
 import { EmployeeCalendarPage } from "@/pages/employee-calendar"
 import { EmployeeTodayPage } from "@/pages/employee-today"
 import { LoginPage } from "@/pages/login"
@@ -28,10 +30,7 @@ function RootRedirect() {
   const { session, loading } = useSession()
   if (loading) return <SessionLoading />
   return (
-    <Navigate
-      to={session ? homePathForRole(session.role) : "/login"}
-      replace
-    />
+    <Navigate to={session ? landingPath(session) : "/login"} replace />
   )
 }
 
@@ -45,8 +44,9 @@ function RequireRole({
   const { session, loading } = useSession()
   if (loading) return <SessionLoading />
   if (!session) return <Navigate to="/login" replace />
+  if (session.mustChangePassword) return <Navigate to="/change-password" replace />
   if (session.role !== role) {
-    return <Navigate to={homePathForRole(session.role)} replace />
+    return <Navigate to={landingPath(session)} replace />
   }
   return children
 }
@@ -58,7 +58,16 @@ export default function App() {
         <TooltipProvider delayDuration={180}>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/change-password" element={<ChangePasswordPage />} />
             <Route element={<AppShell />}>
+              <Route
+                path="/dashboard"
+                element={
+                  <RequireRole role="ADMIN">
+                    <DashboardPage />
+                  </RequireRole>
+                }
+              />
               <Route
                 path="/today"
                 element={

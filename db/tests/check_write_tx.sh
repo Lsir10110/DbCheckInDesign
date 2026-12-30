@@ -4,6 +4,8 @@
 #   T3/A08 并发重复打卡：两个连接同日同人同方向 → 仅一条成功，另一条唯一键冲突
 #   T5/A14 并发审批:同一待审申请，两连接以“WHERE status='PENDING'”条件更新 →
 #          只有第一条提交成功（ROW_COUNT=1），第二条阻塞后重读为 0 行
+#   T7/A23 并发重复加班：两连接同日同人同方向插入加班 → 仅一条成功，另一条 active_date 唯一键冲突
+#          （docs/03 §2：每人每天最多一条待审/已批加班；唯一键由 DB 兜底）
 #
 # 连接参数（环境变量）：
 #   MYSQL_HOST=127.0.0.1 MYSQL_PORT=3306
@@ -37,6 +39,7 @@ FAILED=0
 
 cleanup() {
   admin_sql -e "
+    DELETE FROM overtime_request WHERE employee_id IN (SELECT id FROM employee WHERE employee_no IN ('E96','E97'));
     DELETE FROM attendance_request WHERE employee_id IN (SELECT id FROM employee WHERE employee_no IN ('E96','E97'));
     DELETE FROM punch WHERE employee_id IN (SELECT id FROM employee WHERE employee_no IN ('E96','E97'));
     DELETE FROM account WHERE employee_id IN (SELECT id FROM employee WHERE employee_no IN ('E96','E97'));
@@ -50,6 +53,7 @@ pass() { echo "PASS  $1"; PASSED=$((PASSED + 1)); }
 fail() { echo "FAIL  $1"; FAILED=$((FAILED + 1)); }
 
 cleanup_fixtures=$(admin_sql -e "
+  DELETE FROM overtime_request WHERE employee_id IN (SELECT id FROM employee WHERE employee_no IN ('E96','E97'));
   DELETE FROM attendance_request WHERE employee_id IN (SELECT id FROM employee WHERE employee_no IN ('E96','E97'));
   DELETE FROM punch WHERE employee_id IN (SELECT id FROM employee WHERE employee_no IN ('E96','E97'));
   DELETE FROM account WHERE employee_id IN (SELECT id FROM employee WHERE employee_no IN ('E96','E97'));
@@ -129,6 +133,31 @@ if [[ "$c_rc" == "0" && "$d_rc" == "0" && "$c_rows" == "1" && "$d_rows" == "0" &
   pass "T5 并发审批/驳回：先到者 ROW_COUNT=1，后到者阻塞后 ROW_COUNT=0，最终 $final_state"
 else
   fail "T5 c_rc=$c_rc d_rc=$d_rc c_rows=$c_rows d_rows=$d_rows final=$final_state"
+fi
+
+echo "== T7/A23 并发重复加班：active_date 唯一键只放行一条 =="
+( app_sql -e "
+    SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    START TRANSACTION;
+    INSERT INTO overtime_request(employee_id,work_date,start_time,end_time,reason,submitted_at)
+    VALUES ($eid,'2026-06-23','18:00:00','19:00:00','并发加班测试 A','2026-06-22 10:00:00');
+    DO SLEEP(2);
+    COMMIT;
+  " >"$TMP/e.out" 2>"$TMP/e.err"; echo $? >"$TMP/e.rc" ) &
+e_pid=$!
+sleep 0.7
+( app_sql -e "
+    INSERT INTO overtime_request(employee_id,work_date,start_time,end_time,reason,submitted_at)
+    VALUES ($eid,'2026-06-23','18:00:00','20:00:00','并发加班测试 B','2026-06-22 10:05:00');
+  " >"$TMP/f.out" 2>"$TMP/f.err"; echo $? >"$TMP/f.rc" ) &
+f_pid=$!
+wait "$e_pid" "$f_pid"
+e_rc=$(cat "$TMP/e.rc"); f_rc=$(cat "$TMP/f.rc")
+ot_state=$(admin_sql -e "SELECT CONCAT_WS('|', COUNT(*), IFNULL(MIN(reason),'NULL'), IFNULL(MIN(CAST(active_date AS CHAR)),'NULL')) FROM overtime_request WHERE employee_id=$eid AND work_date='2026-06-23'")
+if [[ "$e_rc" == "0" && "$f_rc" != "0" ]] && grep -q 'Duplicate entry' "$TMP/f.err" && [[ "$ot_state" == "1|并发加班测试 A|2026-06-23" ]]; then
+  pass "T7 并发加班：A 成功、B 失败（$(head -n1 "$TMP/f.err")），库内仅 1 条且为 A 的申请"
+else
+  fail "T7 e_rc=$e_rc f_rc=$f_rc state=$ot_state f_err=$(head -n1 "$TMP/f.err")"
 fi
 
 echo

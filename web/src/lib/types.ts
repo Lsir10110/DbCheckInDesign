@@ -17,6 +17,10 @@ export type RequestKind = "LEAVE" | "FIX_IN" | "FIX_OUT"
 
 export type RequestStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED"
 
+export type LeaveType = "PERSONAL" | "SICK" | "ANNUAL"
+
+export type OvertimeVerificationStatus = "WAIT_VERIFY" | "VERIFIED"
+
 export type DayAction =
   | "PUNCH_IN"
   | "PUNCH_OUT"
@@ -55,13 +59,20 @@ export interface MonthCalendar {
 
 export interface RequestRecord {
   id: string
+  groupId: string
   employeeId: string
   employeeNo: string
   employeeName: string
   departmentId: string
   departmentName: string
+  /** 最小计入工作日（多日假为开始日期）。 */
   workDate: string
+  /** 最大计入工作日（单日申请与 workDate 相同）。 */
+  endDate: string
+  workDates: string[]
+  days: number
   kind: RequestKind
+  leaveType: LeaveType | null
   proposedTime: string | null
   reason: string
   status: RequestStatus
@@ -85,6 +96,7 @@ export interface DayResult {
   early_minutes: number | null
   missing_direction: "IN" | "OUT" | null
   leave_approved: boolean
+  leave_type: LeaveType | null
   pending_kinds: RequestKind[]
   allowed_actions: DayAction[]
   reasons: string[]
@@ -113,6 +125,8 @@ export interface ReportRow {
   early_days: number
   late_minutes: number
   early_minutes: number
+  overtime_minutes: number
+  overtime_hours: number
 }
 
 export interface ReportTotals {
@@ -129,6 +143,8 @@ export interface ReportTotals {
   early_days: number
   late_minutes: number
   early_minutes: number
+  overtime_minutes: number
+  overtime_hours: number
 }
 
 export interface MonthlyReport {
@@ -147,4 +163,80 @@ export interface AuthSession {
   employeeNo: string | null
   departmentId: string | null
   departmentName: string | null
+  mustChangePassword: boolean
+}
+
+export interface OvertimeRecord {
+  id: string
+  employeeId: string
+  employeeNo: string
+  employeeName: string
+  departmentId: string
+  departmentName: string
+  workDate: string
+  startTime: string
+  endTime: string
+  reason: string
+  status: RequestStatus
+  submittedAt: string
+  handledBy: string | null
+  handlerName: string | null
+  handledAt: string | null
+  reviewComment: string | null
+  verificationStatus: OvertimeVerificationStatus | null
+  effectiveIn: string | null
+  effectiveOut: string | null
+  overtimeMinutes: number | null
+  overtimeHours: number | null
+}
+
+export interface PasswordResetResult {
+  employeeId: string
+  username: string
+  temporaryPassword: string
+}
+
+export interface DashboardSummary {
+  date: string
+  isWorkday: boolean
+  expectedToday: number
+  punchedInToday: number
+  onLeaveToday: number
+  onLeaveByType: { personal: number; sick: number; annual: number }
+  pendingApprovals: number
+  pendingBreakdown: { leave: number; fix: number; overtime: number }
+}
+
+export interface DashboardTrendPoint {
+  date: string
+  isWorkday: boolean
+  expected: number | null
+  complete: number | null
+  completeRate: number | null
+  abnormalCount: number | null
+}
+
+export interface DashboardTrend {
+  from: string
+  to: string
+  points: DashboardTrendPoint[]
+}
+
+export interface DashboardAbnormalItem {
+  employeeId: string
+  employeeNo: string
+  name: string
+  departmentId: string
+  departmentName: string
+  dayStatus: DayStatus
+  lateMinutes: number | null
+  earlyMinutes: number | null
+  missingDirection: "IN" | "OUT" | null
+  reasons: string[]
+}
+
+export interface DashboardAbnormal {
+  date: string
+  total: number
+  items: DashboardAbnormalItem[]
 }

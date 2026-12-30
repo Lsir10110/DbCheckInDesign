@@ -9,11 +9,12 @@ namespace {
 constexpr auto kIdleUnit = std::chrono::minutes(1);
 }
 
-Session SessionStore::create(uint64_t account_id) {
+Session SessionStore::create(uint64_t account_id, bool restricted) {
   Session s;
   s.token = random_hex(32);
   s.csrf = random_hex(32);
   s.account_id = account_id;
+  s.restricted = restricted;
   s.last_seen = std::chrono::steady_clock::now();
   {
     std::lock_guard<std::mutex> lock(mutex_);

@@ -59,6 +59,7 @@ for host_part in localhost 127.0.0.1; do
     GRANT SELECT, INSERT, UPDATE ON \`${DB}\`.\`work_calendar\`      TO 'att_app'@'${host_part}';
     GRANT SELECT, INSERT          ON \`${DB}\`.\`punch\`             TO 'att_app'@'${host_part}';
     GRANT SELECT, INSERT, UPDATE ON \`${DB}\`.\`attendance_request\` TO 'att_app'@'${host_part}';
+    GRANT SELECT, INSERT, UPDATE ON \`${DB}\`.\`overtime_request\`   TO 'att_app'@'${host_part}';
     GRANT SELECT                  ON \`${DB}\`.\`v_raw_day\`         TO 'att_app'@'${host_part}';
     GRANT SELECT                  ON \`${DB}\`.\`v_approved_day\`    TO 'att_app'@'${host_part}';
   "
@@ -71,6 +72,7 @@ att_mysql -N -B -e "
   UNION ALL SELECT 'punches', COUNT(*) FROM punch
   UNION ALL SELECT 'raw_days', COUNT(*) FROM v_raw_day
   UNION ALL SELECT 'requests', COUNT(*) FROM attendance_request
-  UNION ALL SELECT 'approved_days', COUNT(*) FROM v_approved_day;
+  UNION ALL SELECT 'approved_days', COUNT(*) FROM v_approved_day
+  UNION ALL SELECT 'overtime_requests', COUNT(*) FROM overtime_request;
 "
 echo "完成：性能库 ${DB} 已就绪（连接 ${HOST}:${PORT}）。"

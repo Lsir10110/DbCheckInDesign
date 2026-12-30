@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
-# acceptance/run_acceptance.sh — 全量验收编排（docs/06 A01–A21：数据库 / API / 节假日初始化 / 性能 / 前端接入）
+# acceptance/run_acceptance.sh — 全量验收编排（docs/06 A01–A26：数据库 / API / 节假日初始化 / 性能 / P0 扩展 / 前端接入）
 #
 # 说明：
 #  - 完全使用隔离环境：独立 MySQL 目录/端口（默认 /tmp/att-acceptance-mysql:3317）、
 #    私有后端端口（API 18181 / 性能 18182），不触碰团队共享的 3307 与 8080。
 #  - 运行结束默认停止私有服务与私有 MySQL；ACC_KEEP_RUNNING=1 可保留现场排查。
 #  - 证据（构建日志、数据库自检、验收 JSON/日志、截图）写入 acceptance/evidence/<时间戳>/。
-#  - 需要：g++/make、MySQL 8（本机 mysqld）、Python 3、Node（含全局 playwright-cli 内置浏览器）、mysql 客户端。
+#  - 需要：g++/make、MySQL 8（本机 mysqld）、Python 3、Node（Playwright 模块；默认
+#    /home/lsir/.local/share/pnpm/global/5/node_modules/playwright，可用 PLAYWRIGHT_MODULE 覆盖；
+#    Chromium 系统库默认取 /home/lsir/.local/share/oj-playwright/usr/lib/x86_64-linux-gnu，
+#    可用 PLAYWRIGHT_LIBS 覆盖）、mysql 客户端。
 #
 # 用法：
 #   bash acceptance/run_acceptance.sh
@@ -119,7 +122,7 @@ fi
 echo "== [3] 数据库验证脚本"
 if MYSQL_PORT="$ACC_DB_PORT" bash "$ROOT/db/tests/run_all.sh" >"$EVID/03-db-tests.log" 2>&1 \
    && grep -q "ALL DB CHECKS PASSED" "$EVID/03-db-tests.log"; then
-  log_step "db/tests/run_all.sh" PASS "种子30/约束63/权限16/写事务3"
+  log_step "db/tests/run_all.sh" PASS "种子/视图37 约束103 权限19 写事务4（verify_seed_2026_12 27 未装 seed/05 时 SKIP）"
 else
   log_step "db/tests/run_all.sh" FAIL "见 03-db-tests.log"
 fi
@@ -234,6 +237,41 @@ else
   log_step "session idle expiry" FAIL "见 10-session-idle.log"
 fi
 
+# ---------- 8c. P0 扩展（A22–A26）：数据层/迁移演练 + API 验收 ----------
+echo "== [8c] P0 扩展验收（A22–A26 与迁移演练）"
+kill "$api_pid" 2>/dev/null; wait "$api_pid" 2>/dev/null; sleep 0.5
+if ATTENDANCE_DEV_DIR="$ACC_DB_DIR" ATTENDANCE_DEV_PORT="$ACC_DB_PORT" \
+    bash "$ROOT/db/dev_instance.sh" init --reset --demo >"$EVID/08c-expansion-db-init.log" 2>&1 && \
+   MYSQL_PWD="$ACC_DB_ADMIN_PASSWORD" mysql --default-character-set=utf8mb4 -h127.0.0.1 -P"$ACC_DB_PORT" \
+    -uatt_admin -D attendance < "$ROOT/db/seed/05_demo_2026_12.sql" >>"$EVID/08c-expansion-db-init.log" 2>&1; then
+  printf '2026-12-28T10:00:00+08:00\n' > "$ACC_CLOCK_DIR/clock"
+  api_pid="$(start_server "$ACC_API_PORT" attendance "$ACC_CLOCK_DIR/clock" "$EVID/08c-server-api-expansion.log")"
+  if wait_ready "$ACC_API_PORT"; then
+    if python3 "$ROOT/acceptance/db_expansion_check.py" --mysql-port "$ACC_DB_PORT" \
+         --mysql-socket "$ACC_DB_DIR/run/mysqld.sock" --mysql-password "$ACC_DB_ADMIN_PASSWORD" \
+         --out "$EVID/08c-db-expansion.json" >"$EVID/08c-db-expansion.log" 2>&1; then
+      log_step "db expansion (schema/migration)" PASS "$(grep -E '^total=' "$EVID/08c-db-expansion.log" | tail -1)"
+    else
+      log_step "db expansion (schema/migration)" FAIL "见 08c-db-expansion.log"
+    fi
+    if python3 "$ROOT/acceptance/expansion_acceptance.py" --base "http://127.0.0.1:$ACC_API_PORT" \
+         --clock-file "$ACC_CLOCK_DIR/clock" --mysql-port "$ACC_DB_PORT" \
+         --mysql-password "$ACC_DB_ADMIN_PASSWORD" \
+         --server-log "$EVID/08c-server-api-expansion.log" --out "$EVID/08c-expansion-results.json" \
+         >"$EVID/08c-expansion-acceptance.log" 2>&1; then
+      log_step "API acceptance expansion (A22-A26)" PASS "$(grep -E '^total=' "$EVID/08c-expansion-acceptance.log" | tail -1)"
+    else
+      log_step "API acceptance expansion (A22-A26)" FAIL "$(grep -E '^total=' "$EVID/08c-expansion-acceptance.log" | tail -1)"
+    fi
+  else
+    log_step "db expansion (schema/migration)" FAIL "私有服务未就绪，见 08c-server-api-expansion.log"
+    log_step "API acceptance expansion (A22-A26)" FAIL "私有服务未就绪，见 08c-server-api-expansion.log"
+  fi
+else
+  log_step "db expansion (schema/migration)" FAIL "扩展演示库重置/装载 seed05 失败，见 08c-expansion-db-init.log"
+  log_step "API acceptance expansion (A22-A26)" FAIL "扩展演示库重置/装载 seed05 失败，见 08c-expansion-db-init.log"
+fi
+
 # ---------- 9. UI 验收（重置演示库后） ----------
 echo "== [9] 前端接入验收（A20，干净演示库）"
 kill "$api_pid" 2>/dev/null; wait "$api_pid" 2>/dev/null; sleep 0.5
@@ -244,6 +282,7 @@ if ATTENDANCE_DEV_DIR="$ACC_DB_DIR" ATTENDANCE_DEV_PORT="$ACC_DB_PORT" \
   if wait_ready "$ACC_API_PORT" && \
      ACC_BASE="http://127.0.0.1:$ACC_API_PORT" ACC_CLOCK_FILE="$ACC_CLOCK_DIR/clock" \
      ACC_EVIDENCE_DIR="$EVID/ui" ACC_UI_OUT="$EVID/09-ui-results.json" \
+     LD_LIBRARY_PATH="${PLAYWRIGHT_LIBS:-/home/lsir/.local/share/oj-playwright/usr/lib/x86_64-linux-gnu}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
      node "$ROOT/acceptance/ui_acceptance.cjs" >"$EVID/09-ui-acceptance.log" 2>&1; then
     log_step "UI acceptance (A20)" PASS "$(grep -E '^total=' "$EVID/09-ui-acceptance.log" | tail -1)"
   else
@@ -251,6 +290,30 @@ if ATTENDANCE_DEV_DIR="$ACC_DB_DIR" ATTENDANCE_DEV_PORT="$ACC_DB_PORT" \
   fi
 else
   log_step "UI acceptance (A20)" FAIL "演示库重置失败，见 09-ui-db-reset.log"
+fi
+
+# ---------- 9b. 前端工作流阶段4（P0 扩展 UI；seed05 + 2026-12-28） ----------
+echo "== [9b] 前端阶段4验收（A22–A26 页面主流程、375/768/1024/1440、键盘/reduced-motion/诊断）"
+kill "$api_pid" 2>/dev/null; wait "$api_pid" 2>/dev/null; sleep 0.5
+if ATTENDANCE_DEV_DIR="$ACC_DB_DIR" ATTENDANCE_DEV_PORT="$ACC_DB_PORT" \
+    bash "$ROOT/db/dev_instance.sh" init --reset --demo >"$EVID/09b-stage4-db-init.log" 2>&1 && \
+   MYSQL_PWD="$ACC_DB_ADMIN_PASSWORD" mysql --default-character-set=utf8mb4 -h127.0.0.1 -P"$ACC_DB_PORT" \
+    -uatt_admin -D attendance < "$ROOT/db/seed/05_demo_2026_12.sql" >>"$EVID/09b-stage4-db-init.log" 2>&1; then
+  printf '2026-12-28T10:00:00+08:00\n' > "$ACC_CLOCK_DIR/clock"
+  api_pid="$(start_server "$ACC_API_PORT" attendance "$ACC_CLOCK_DIR/clock" "$EVID/09b-server-stage4.log")"
+  if wait_ready "$ACC_API_PORT"; then
+    if ACC_BASE="http://127.0.0.1:$ACC_API_PORT" ACC_STAGE4_DIR="$EVID/stage4" \
+       LD_LIBRARY_PATH="${PLAYWRIGHT_LIBS:-/home/lsir/.local/share/oj-playwright/usr/lib/x86_64-linux-gnu}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+       node "$ROOT/acceptance/ui_p0_acceptance.cjs" >"$EVID/09b-stage4.log" 2>&1; then
+      log_step "UI stage4 (A22-A26/phase4)" PASS "$(grep -E '^total=' "$EVID/09b-stage4.log" | tail -1)"
+    else
+      log_step "UI stage4 (A22-A26/phase4)" FAIL "$(grep -E '^total=' "$EVID/09b-stage4.log" | tail -1)（见 09b-stage4.log 与 stage4/）"
+    fi
+  else
+    log_step "UI stage4 (A22-A26/phase4)" FAIL "私有服务未就绪，见 09b-server-stage4.log"
+  fi
+else
+  log_step "UI stage4 (A22-A26/phase4)" FAIL "扩展演示库重置/装载 seed05 失败，见 09b-stage4-db-init.log"
 fi
 
 # ---------- 汇总 ----------

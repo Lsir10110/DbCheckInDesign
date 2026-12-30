@@ -1,0 +1,153 @@
+{
+  "time": "2026-12-29T20:08:02.550Z",
+  "base": "http://127.0.0.1:18181",
+  "total": 17,
+  "pass": 17,
+  "fail": 0,
+  "checks": [
+    {
+      "name": "A24 管理员登录落地 /dashboard；summary API 与 KPI/待审/趋势基线",
+      "ok": true
+    },
+    {
+      "name": "A24 趋势点 12/22 → 异常名单（E02 缺勤、E03 缺上班卡）→ 日详情 → Esc 关闭",
+      "ok": true
+    },
+    {
+      "name": "A20/A26 重置前用旧密码登录 E02，保留旧会话用于撤销验证",
+      "ok": true
+    },
+    {
+      "name": "A25 月度报表基线；导出 Excel 下载 → xlsx 结构/表头/数据行/合计/格式校验",
+      "ok": true
+    },
+    {
+      "name": "A23/A22 审批队列合并筛选：待审 6 条 → 加班 1 / 请假与补卡 5 / 全部 6",
+      "ok": true
+    },
+    {
+      "name": "A23 审批 9303 加班：弹窗显示有效卡口径 → 通过 → VERIFIED 且 0 分钟 → 待审数 5",
+      "ok": true
+    },
+    {
+      "name": "A22 审批 9201 多日年假：整组 3 个工作日/逐日冲突检查 3 项 → 通过 → 待审数 4",
+      "ok": true
+    },
+    {
+      "name": "A26 基础资料重置 E02 密码：12 位临时密码仅显示一次、不泄露到 URL/存储/控制台，旧会话被撤销",
+      "ok": true
+    },
+    {
+      "name": "A26 临时密码登录 → 强制改密页 → 受限会话 403 PASSWORD_CHANGE_REQUIRED → 新密码生效、旧/临时密码失效",
+      "ok": true
+    },
+    {
+      "name": "A22 员工 E01 新建“年假”单日假（12/29）→ 列表/详情显示年假与待审批 → 撤回",
+      "ok": true
+    },
+    {
+      "name": "A23 员工 E01 加班页签新建 12/28 18:30–20:00 加班 → 列表/详情 → 撤回",
+      "ok": true
+    },
+    {
+      "name": "A25 员工 E01 月报：可读“加班（小时）”列并显示 0.07 小时",
+      "ok": true
+    },
+    {
+      "name": "A26 员工 E01 通过账户菜单改密：旧密码失效、会话撤销、新密码重登成功",
+      "ok": true
+    },
+    {
+      "name": "响应式：375/768/1024 下工作台/审批/报表/基础资料/我的申请(加班)/月报/改密无横向溢出；375 底部导航 5/3 项",
+      "ok": true
+    },
+    {
+      "name": "键盘可达：Tab 顺序完成管理员登录且焦点环可见；Tab 到 12/22 趋势点按 Enter 打开异常名单，Esc 关闭",
+      "ok": true
+    },
+    {
+      "name": "reduced-motion：媒体查询生效、全局过渡被抑制，E02 新密码下今日/我的申请/报表可操作",
+      "ok": true
+    },
+    {
+      "name": "诊断：无 pageerror、无未预期 console error/失败请求/HTTP≥400（登录前 401 探测除外）",
+      "ok": true
+    }
+  ],
+  "diagnostics": {
+    "requestCount": 753,
+    "novRequests": [],
+    "novRequestsCount": 0,
+    "consoleErrorsUnexpected": [],
+    "consoleErrorsUnexpectedCount": 0,
+    "authProbeConsoleCount": 8,
+    "pageErrors": [],
+    "pageErrorsCount": 0,
+    "requestFailed": [],
+    "requestFailedCount": 0,
+    "requestAborted": [
+      {
+        "label": "admin",
+        "method": "GET",
+        "url": "http://127.0.0.1:18181/api/v1/dashboard/trend",
+        "failure": "net::ERR_ABORTED"
+      }
+    ],
+    "requestAbortedCount": 1,
+    "httpErrorsUnexpected": [],
+    "httpErrorsUnexpectedCount": 0,
+    "authProbeHttpCount": 8
+  },
+  "screenshots": [
+    "1440-admin-dashboard.png",
+    "1440-admin-abnormal-sheet.png",
+    "1440-admin-day-detail.png",
+    "1440-e02-old-session-today.png",
+    "1440-reports-baseline.png",
+    "1440-reports-exported.png",
+    "1440-approvals-filter-overtime.png",
+    "1440-approvals-overtime-review.png",
+    "1440-approvals-multiday-review.png",
+    "1440-approvals-after-approvals.png",
+    "1440-base-reset-entry.png",
+    "1440-base-reset-confirm.png",
+    "1440-base-temp-password-masked.png",
+    "1440-change-password-forced.png",
+    "1440-e02-today-new-password.png",
+    "1440-e01-today.png",
+    "1440-e01-new-leave-row.png",
+    "1440-e01-leave-detail.png",
+    "1440-e01-leave-withdrawn.png",
+    "1440-e01-overtime-default.png",
+    "1440-e01-overtime-list.png",
+    "1440-e01-overtime-detail.png",
+    "1440-e01-overtime-withdrawn.png",
+    "1440-e01-report.png",
+    "1440-e01-today-new-password.png",
+    "375-admin-dashboard.png",
+    "375-admin-approvals.png",
+    "375-admin-reports.png",
+    "375-admin-base.png",
+    "375-employee-requests.png",
+    "375-employee-report.png",
+    "375-employee-change-password.png",
+    "768-admin-dashboard.png",
+    "768-admin-approvals.png",
+    "768-admin-reports.png",
+    "768-admin-base.png",
+    "768-employee-requests.png",
+    "768-employee-report.png",
+    "768-employee-change-password.png",
+    "1024-admin-dashboard.png",
+    "1024-admin-approvals.png",
+    "1024-admin-reports.png",
+    "1024-admin-base.png",
+    "1024-employee-requests.png",
+    "1024-employee-report.png",
+    "1024-employee-change-password.png",
+    "1440-keyboard-focus-trend-point.png",
+    "reduced-1440-e02-today.png",
+    "reduced-1440-e02-requests-overtime.png",
+    "reduced-1440-e02-report.png"
+  ]
+}

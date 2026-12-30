@@ -1,0 +1,274 @@
+
+=== A24 管理员工作台 ===
+  PASS  A24 管理员登录成功（must_change_password=false）
+  PASS  A24 职工 e01 登录成功
+  PASS  A24 职工访问 /dashboard/summary → 403 FORBIDDEN
+  PASS  A24 未登录访问 /dashboard/summary → 401 SESSION_EXPIRED
+  PASS  A24 职工访问 /dashboard/trend → 403 FORBIDDEN
+  PASS  A24 未登录访问 /dashboard/trend → 401 SESSION_EXPIRED
+  PASS  A24 职工访问 /dashboard/abnormal → 403 FORBIDDEN
+  PASS  A24 未登录访问 /dashboard/abnormal → 401 SESSION_EXPIRED
+  PASS  A24 summary 全体 12/28 基线
+  PASS  A24 trend 全体 12/21–12/27 七点基线
+  PASS  A24 abnormal 12/22 名单与顺序（E02 ABSENT、E03 MISSING 缺 IN）
+  PASS  A24 abnormal 条目字段齐全且 reasons 为数组
+  PASS  A24 abnormal 12/25 → E02 ABNORMAL 迟到 15 早退 5
+  PASS  A24 abnormal 休息日 12/26 → 200 total=0 items=[]
+  PASS  A24 abnormal 今天(12/28) → 422 DATE_OUT_OF_RANGE field=date
+  PASS  A24 abnormal 缺 date → 422 INVALID_FIELD field=date
+  PASS  A24 dept2 summary（研发部仅 E03）
+  PASS  A24 dept2 trend 12/21–12/27
+  PASS  A24 dept2 abnormal 12/22 仅 E03
+  PASS  A24 dept999 summary 全 0
+  PASS  A24 dept999 trend 空集（工作日 rate=null）
+  PASS  A24 dept999 abnormal 12/22 → 空
+  PASS  A24 department_id 非法格式 → 422 INVALID_FIELD
+  PASS  A24 休息日 12/26 summary：应到/打卡/请假为 0，待审仍 6（含 seed/02 #1 补卡）
+  PASS  A24 12/26 时钟下 trend 为 12/19–12/25
+  PASS  A24 缺今日日历 summary → 409 CALENDAR_INCOMPLETE missing [2027-01-05]
+  PASS  A24 trend 缺日历 → 409 列出七天缺失日期
+  PASS  A24 abnormal 缺日历 → 409 CALENDAR_INCOMPLETE missing [2027-01-04]
+
+=== A25 Excel 月报导出 ===
+  PASS  A25 管理员登录成功
+  PASS  A25 月报 2026-12 基线：cutoff=12-27、E01/E02/E03 及合计
+  PASS  A25 月报基线：分钟数/加班列
+  PASS  A25 导出 200 且 Content-Type 为 xlsx
+  PASS  A25 Content-Disposition 文件名 attendance-monthly-2026-12.xlsx
+  PASS  A25 导出文件为合法 OOXML ZIP（CRC/结构）
+  PASS  A25 仅一个工作表且名为“月报”
+  PASS  A25 第 1–3 行标题/统计口径/列头
+  PASS  A25 数据行 E01/E02/E03 的 D–H 与两位小数格式
+  PASS  A25 合计行 A7=合计、B/C 空、D–H=55/7/4/2/0.07
+  PASS  A25 dept1 导出 200 且为合法 xlsx
+  PASS  A25 dept1 表头信息与行数（max_row=6）
+  PASS  A25 dept1 逐人数据与月报一致
+  PASS  A25 dept1 合计行与月报一致且 B/C 留空
+  PASS  A25 dept2 导出 200 且为合法 xlsx
+  PASS  A25 dept2 表头信息与行数（max_row=5）
+  PASS  A25 dept2 逐人数据与月报一致
+  PASS  A25 dept2 合计行与月报一致且 B/C 留空
+  PASS  A25 dept999 导出 200 且为合法 xlsx
+  PASS  A25 dept999 表头信息与行数（max_row=4）
+  PASS  A25 dept999 逐人数据与月报一致
+  PASS  A25 dept999 合计行与月报一致且 B/C 留空
+  PASS  A25 2027-02 缺日历 → 409 JSON CALENDAR_INCOMPLETE + missing_dates 28 个
+  PASS  A25 初始化 2027-02 日历 created=28 kept=0
+  PASS  A25 未来月 2027-02 月报 cutoff=null 且全 0
+  PASS  A25 未来月导出 E2 为“统计截止：—（尚无已结束日期）”
+  PASS  A25 未来月导出数据行与月报一致（全 0）
+  PASS  A25 未来月合计行全 0
+  PASS  A25 职工导出 → 403 JSON FORBIDDEN
+  PASS  A25 未登录导出 → 401 JSON SESSION_EXPIRED
+  PASS  A25 导出 缺 month → 422 JSON INVALID_FIELD field=month
+  PASS  A25 导出 month=2026-13 → 422 JSON INVALID_FIELD field=month
+  PASS  A25 导出/初始化未来月不改变 2026-12 月报 rows/totals
+
+=== A23 加班申请与核定 ===
+  PASS  A23 管理员登录
+  PASS  A23 基线 4 条，按 submitted_at 倒序 [9303,9304,9302,9301]
+  PASS  A23 OvertimeRecord 字段齐全
+  PASS  A23 9301 已核定：E01 08:57–18:04，重合 4 分钟/0.07h
+  PASS  A23 9302 待核实：E01 缺 OUT，时长 null
+  PASS  A23 9303 待审：E02 12/23 有效卡 08:58/18:00，核定 null
+  PASS  A23 9304 驳回：E03 有效 OUT=18:00、effective_in null、核定 null、意见保留
+  PASS  A23 E01 仅见 9301/9302
+  PASS  A23 E02 仅见 9303
+  PASS  A23 E03 仅见 9304
+  PASS  A23 E01 传 employee_id=2 → 403 FORBIDDEN
+  PASS  A23 管理员按 employee_id=2 过滤 → 仅 9303
+  PASS  A23 status=APPROVED 过滤 → 9301/9302
+  PASS  A23 status=PENDING 过滤 → 仅 9303
+  PASS  A23 month=2026-11 → 0 条
+  PASS  A23 未登录列表 → 401 SESSION_EXPIRED
+  PASS  A23 月报加班基线：E01 4/0.07，E02/E03 0，合计 4/0.07
+  PASS  A23 加班不改日状态：E01 12/09 仍 NORMAL（有效卡 08:57/18:04）
+  PASS  A23 非工作日 12/26 → 422 NOT_WORKDAY field=work_date
+  PASS  A23 未来 12/29 → 422 DATE_OUT_OF_RANGE field=work_date
+  PASS  A23 start_time=17:59:59 → 422 INVALID_FIELD field=start_time
+  PASS  A23 end<=start → 422 INVALID_FIELD field=end_time
+  PASS  A23 空白 reason → 422 INVALID_FIELD field=reason
+  PASS  A23 未知字段 → 422 INVALID_FIELD field=extra
+  PASS  A23 缺 work_date → 422 INVALID_FIELD field=work_date
+  PASS  A23 2027-01-05（未来且缺日历，按 R7 顺序）→ 422 DATE_OUT_OF_RANGE
+  PASS  A23 缺 12/26 日历 → 409 CALENDAR_INCOMPLETE missing_dates [2026-12-26]
+  PASS  A23 恢复 12 月日历 created=1 kept=30
+  PASS  A23 E03 提交 12/23 18:00–19:00 → 201 PENDING（有效卡 08:57/18:02、核定 null）
+  PASS  A23 同员工同日重复有效 → 409 REQUEST_CONFLICT conflict_dates [2026-12-23]
+  PASS  A23 非本人撤回 → 404 NOT_FOUND
+  PASS  A23 缺 CSRF 提交 → 403 FORBIDDEN
+  PASS  A23 本人撤回 12/23 加班 → 200 CANCELLED（处理人=陈雨）
+  PASS  A23 重复撤回 → 409 ALREADY_HANDLED
+  PASS  A23 撤回后重提 → 201（新 id）
+  PASS  A23 职工审批 → 403 FORBIDDEN
+  PASS  A23 管理员缺 CSRF 审批 → 403 FORBIDDEN
+  PASS  A23 驳回缺意见 → 422 INVALID_FIELD field=comment
+  PASS  A23 驳回空白意见 → 422 INVALID_FIELD field=comment
+  PASS  A23 带意见驳回 → 200 REJECTED 且意见保留
+  PASS  A23 重复审批 → 409 ALREADY_HANDLED
+  PASS  A23 驳回后重提 → 201
+  PASS  A23 批准 E03 12/23 → VERIFIED，重合 2 分钟/0.03h
+  PASS  A23 重复批准已通过 → 409 ALREADY_HANDLED
+  PASS  A23 撤回已批准 → 409 ALREADY_HANDLED
+  PASS  A23 E03 12/24 提交 → 201
+  PASS  A23 批准 12/24 → VERIFIED 0 分钟/0.00h
+  PASS  A23 审批后月报：E03 2/0.03、合计 6/0.10，其余统计列不变
+  PASS  A23 加班不改 E03 12/23 日状态（仍 NORMAL）
+  PASS  A23 已批/待审加班日期改休息 → 409 REQUEST_CONFLICT
+  PASS  A23 批准 E01 9101 补下班 18:05
+  PASS  A23 批准 9101 后 9302 自动重核：VERIFIED、effective_out=18:05、0/0.00
+  PASS  A23 12/10 日结果 MISSING→NORMAL（FIX 9101 生效）
+  PASS  A23 批准 9101 后月报：E01 缺卡 1→0、正常 12→13、完整 16→17/94.44，合计 92.73，加班仍 4/0.07
+  PASS  A23 当前不在职 E03 提交加班 → 422 NOT_EMPLOYED field=work_date
+
+=== A22 多日假与假种 ===
+  PASS  A22 E01 多日病假 6/18–6/22 → 201 完整 RequestRecord
+  PASS  A22 数据库仅落 6/18、6/22 两行同组同假种同提交时间
+  PASS  A22 6/19–6/21 休息日不产生请假行
+  PASS  A22 GET /requests 组仅出现一次且字段完整
+  PASS  A22 GET /requests?month=2026-07 不含该组
+  PASS  A22 6/18 日详情含完整组记录且仅一次
+  PASS  A22 6/22 日详情含完整组记录且仅一次
+  PASS  A22 6/19 休息日不产生假行（REST、leave_type null）
+  PASS  A22 与待审组冲突 6/22–6/23 → 409 REQUEST_CONFLICT conflict_dates [2026-06-22]
+  PASS  A22 冲突提交不新增行
+  PASS  A22 非法 leave_type → 422 INVALID_FIELD field=leave_type
+  PASS  A22 缺 leave_type → 422 INVALID_FIELD field=leave_type
+  PASS  A22 end<start → 422 INVALID_FIELD field=end_date
+  PASS  A22 自然日跨度 32 天 → 422 INVALID_FIELD field=end_date
+  PASS  A22 start_date 早于今天 → 422 DATE_OUT_OF_RANGE field=start_date
+  PASS  A22 LEAVE 带 work_date → 422 INVALID_FIELD field=work_date
+  PASS  A22 LEAVE 带 proposed_time → 422 INVALID_FIELD field=proposed_time
+  PASS  A22 FIX 带 leave_type → 422 INVALID_FIELD field=leave_type
+  PASS  A22 6/19–6/21 全休息 → 422 NOT_WORKDAY field=start_date
+  PASS  A22 跨到未初始化 7 月 → 409 CALENDAR_INCOMPLETE missing [7/1,7/2,7/3]
+  PASS  A22 E03 尚未入职 6/15 → 422 NOT_EMPLOYED field=start_date
+  PASS  A22 E02 6/25–6/26 → 201（2 个工作日）
+  PASS  A22 批准遇原始卡冲突 → 409 REQUEST_CONFLICT conflict_dates [2026-06-26]
+  PASS  A22 冲突后整组保持 PENDING（两行）
+  PASS  A22 删除冲突卡后整组驳回 → 200 REJECTED
+  PASS  A22 驳回后整组两行同状态同处理人
+  PASS  A22 待审多日假阻止 E01 6/18 打卡 → 409 REQUEST_CONFLICT
+  PASS  A22 待审多日假日期 6/22 禁止改休息 → 409 REQUEST_CONFLICT conflict_dates [2026-06-22]
+  PASS  A22 整组批准 → 200 APPROVED（逻辑记录完整）
+  PASS  A22 组内两行同处理人/时间/假种
+  PASS  A22 批准后 6/18 = LEAVE/SICK，leave_request_id=组 id，组仅一次
+  PASS  A22 批准后 6/22 = LEAVE/SICK
+  PASS  A22 批准后 6/19 仍 REST、无假种
+  PASS  A22 6 月月网格假种：6/18、6/22 SICK；6/11 PERSONAL；休息日 null
+  PASS  A22 批准后 6 月月报：leave+2、expected−2、absent−2，其余不变
+  PASS  A22 重复审批 → 409 ALREADY_HANDLED
+  PASS  A22 组内第二行 id 审批 → 404 NOT_FOUND
+  PASS  A22 组内第二行 id 撤回 → 404 NOT_FOUND
+  PASS  A22 E02 6/23–6/24 → 201
+  PASS  A22 E02 年假 6/25–6/26 → 201
+  PASS  A22 驳回缺意见 → 422 INVALID_FIELD field=comment
+  PASS  A22 驳回空白意见 → 422 INVALID_FIELD field=comment
+  PASS  A22 整组驳回 → 200 REJECTED（两行同处理人）
+  PASS  A22 重复驳回 → 409 ALREADY_HANDLED
+  PASS  A22 整组撤回 → 200 CANCELLED（处理人=周宁）
+  PASS  A22 重复撤回 → 409 ALREADY_HANDLED
+  PASS  A22 非本人撤回他人组 → 404 NOT_FOUND
+  PASS  A22 撤回后重提同日期 → 201
+  PASS  A22 重提后撤回 → 200 CANCELLED
+  PASS  A22 seed 9101 补卡：leave_type 为 null、group_id=id、work_dates 单日
+  PASS  A22 seed 9102 单日假：PERSONAL、group_id=id、days=1
+  PASS  A22 seed 9201 多日年假：整组单条、3 个工作日
+  PASS  A22 分页按逻辑组计数（E02 12 月 size=1 → total=2、1 条）
+  PASS  A22 seed 9106 病假：SICK、group_id=9106、单日
+  PASS  A22 并发提交同一多日假：一个 201、一个 409 REQUEST_CONFLICT
+  PASS  A22 并发后数据库仅落一组两行
+  PASS  A22 并发成功组整组撤回 → 200 CANCELLED
+  PASS  A22 初始化 2027-01 日历 created=31 kept=0
+  PASS  A22 E03 跨月年假 12/30–1/4 → 201（3 个工作日）
+  PASS  A22 跨月组数据库仅 3 行且 1/1–1/3 不落行
+  PASS  A22 跨月组在 2026-12 与 2027-01 各出现一次且 work_dates 完整
+  PASS  A22 与 E03 12/28 原始卡冲突 → 409 REQUEST_CONFLICT conflict_dates [2026-12-28]
+  PASS  A22 与 9201 待审组 12/30 冲突 → 409 REQUEST_CONFLICT conflict_dates [2026-12-30]
+  PASS  A22 跨月批准前 12 月 E03：W23/L1/N15/B2/M2/A4/D22/P17/77.27
+  PASS  A22 跨月批准前 1 月 E03：W1/L0/N0/B0/M0/A1/D1/P0/0.00
+  PASS  A22 跨月组整组批准 → 200 APPROVED
+  PASS  A22 跨月组 3 行同组 APPROVED
+  PASS  A22 跨月批准后 12 月 E03：W23/L3/N15/B2/M2/A2/D20/P17/85.00
+  PASS  A22 跨月批准后 1 月 E03：W1/L1/A0/D0/P0/rate null
+  PASS  A22 1 月月网格：1/1–1/3 REST/null，1/4 LEAVE/ANNUAL
+  PASS  A22 12 月月网格：12/30、12/31 LEAVE/ANNUAL
+
+=== A26 修改/重置密码与临时密码 ===
+  PASS  A26 管理员登录成功
+  PASS  A26 e01 登录成功且 must_change_password=false
+  PASS  A26 e01 第二会话登录成功
+  PASS  A26 匿名改密 → 401 SESSION_EXPIRED
+  PASS  A26 改密缺 CSRF → 403 FORBIDDEN
+  PASS  A26 改密未知字段 → 422 INVALID_FIELD
+  PASS  A26 改密缺 new_password → 422 INVALID_FIELD
+  PASS  A26 旧密码错误 → 422 INVALID_OLD_PASSWORD field=old_password
+  PASS  A26 新密码 9 位 → 422 INVALID_FIELD field=new_password
+  PASS  A26 新密码同旧 → 422 INVALID_FIELD field=new_password
+  PASS  A26 新密码全空白 → 422 INVALID_FIELD field=new_password
+  PASS  A26 改密失败不撤销任何会话
+  PASS  A26 e01 改密成功：data=null、Set-Cookie 清除
+  PASS  A26 改密后两个旧会话均 401 SESSION_EXPIRED
+  PASS  A26 旧密码登录 → 401 INVALID_CREDENTIALS
+  PASS  A26 新密码登录 → 200 must_change_password=false
+  PASS  A26 GET /session 返回 must_change_password=false
+  PASS  A26 新会话可访问受保护接口（GET /requests 200）
+  PASS  A26 改密成功后 DB 两标志=0,0
+  PASS  A26 建立 e02 旧会话
+  PASS  A26 重置 employee_id 非法 → 422 INVALID_FIELD field=employee_id
+  PASS  A26 重置不存在职工 → 404 NOT_FOUND
+  PASS  A26 职工调用重置 → 403 FORBIDDEN
+  PASS  A26 管理员重置缺 CSRF → 403 FORBIDDEN
+  PASS  A26 未登录重置 → 401 SESSION_EXPIRED
+  PASS  A26 重置带非空请求体 → 422 INVALID_FIELD
+  PASS  A26 重置 e02 → 200 data 仅三字段，临时密码 12 位含大小写数字
+  PASS  A26 重置响应 Cache-Control: no-store
+  PASS  A26 重置后 e02 旧会话立即 401
+  PASS  A26 重置后旧密码登录 → 401 INVALID_CREDENTIALS
+  PASS  A26 重置后 DB e02 两标志=1,0
+  PASS  A26 临时密码登录 → 200 must_change_password=true
+  PASS  A26 受限会话 GET /session → 200 且 must_change_password=true
+  PASS  A26 受限会话 /attendance/month → 403 PASSWORD_CHANGE_REQUIRED
+  PASS  A26 受限会话 /reports/monthly → 403 PASSWORD_CHANGE_REQUIRED
+  PASS  A26 受限会话 /requests → 403 PASSWORD_CHANGE_REQUIRED
+  PASS  A26 受限会话 /overtime-requests → 403 PASSWORD_CHANGE_REQUIRED
+  PASS  A26 受限会话 /dashboard/summary → 403 PASSWORD_CHANGE_REQUIRED
+  PASS  A26 受限会话 /employees → 403 PASSWORD_CHANGE_REQUIRED
+  PASS  A26 受限会话 POST /requests（字段非法亦先 403）→ PASSWORD_CHANGE_REQUIRED
+  PASS  A26 受限会话改密旧密码错误 → 422 INVALID_OLD_PASSWORD
+  PASS  A26 受限会话改密成功 → 200 data=null 且清 Cookie
+  PASS  A26 改密后临时密码再登录 → 401 INVALID_CREDENTIALS
+  PASS  A26 新密码登录 e02 → 200 must_change_password=false
+  PASS  A26 e02 新会话业务接口可用（GET /attendance/month 200）
+  PASS  A26 首次改密后 DB e02 两标志=0,0
+  PASS  A26 再次重置 e02 → 200 新临时密码
+  PASS  A26 方案 A：新临时密码首次登录 200 受限
+  PASS  A26 方案 A：受限会话允许 DELETE /session（200 data=null 清 Cookie）
+  PASS  A26 方案 A：同一临时密码再次登录 → 401 INVALID_CREDENTIALS
+  PASS  A26 方案 A：未改密退出后 DB e02 两标志=1,1
+  PASS  A26 方案 A：管理员再重置 → 200 新临时密码（重置两标志）
+  PASS  A26 方案 A：重置后新临时密码可登录（受限）
+  PASS  A26 方案 A：改密前业务接口仍 403 PASSWORD_CHANGE_REQUIRED
+  PASS  A26 方案 A：用新临时密码改密成功
+  PASS  A26 方案 A：第三个临时密码已消耗 → 401 INVALID_CREDENTIALS
+  PASS  A26 方案 A：改密后新密码登录 200
+  PASS  A26 方案 A 后 DB e02 两标志=0,0
+  PASS  A26 停用 e04 可重置 → 200（仅三字段）
+  PASS  A26 停用账号用临时密码登录仍 → 401 INVALID_CREDENTIALS
+  PASS  A26 e04 仍停用，两标志=1,0
+  PASS  A26 建立管理员第二会话
+  PASS  A26 管理员改本人密码 → 200 data=null 且清 Cookie
+  PASS  A26 管理员改密后两个旧会话均 401
+  PASS  A26 管理员旧密码登录 → 401 INVALID_CREDENTIALS
+  PASS  A26 管理员新密码登录 → 200 must_change_password=false
+  PASS  A26 管理员新会话 GET /session → 200 false
+  PASS  A26 GET /employees 不回显 temporary_password 或临时密码明文
+  PASS  A26 数据库 password_hash 不保存临时密码/明文
+  PASS  A26 不存在账号登录 → 401 INVALID_CREDENTIALS（不泄露存在性）
+  PASS  A26 服务端日志不含临时密码/新密码明文
+  PASS  A26 最终 DB 两标志：e01=0,0 e02=0,0 e04=1,0 admin=0,0
+  NOTE  管理员重置非职工账号 → 409 REQUEST_CONFLICT（防御性）未覆盖：DB ck_account_role_binding 使异常绑定无法构造；管理账号无 employee_id，重置路径必然 404/422。
+
+=== 汇总 ===
+total=259 passed=259 failed=0
+evidence: /home/lsir/数据库课程设计/acceptance/evidence/20261230-t9-final/08c-expansion-results.json

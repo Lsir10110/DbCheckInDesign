@@ -15,7 +15,12 @@
  */
 const path = require('path');
 const fs = require('fs');
-const { chromium } = require('/home/lsir/.local/lib/node_modules/@playwright/cli/node_modules/playwright');
+let pw = null;
+for (const cand of [process.env.PLAYWRIGHT_MODULE, '/home/lsir/.local/share/pnpm/global/5/node_modules/playwright', '/home/lsir/.local/lib/node_modules/@playwright/cli/node_modules/playwright'].filter(Boolean)) {
+  try { pw = require(cand); break; } catch (_) {}
+}
+if (!pw) { console.error('Playwright 模块未找到：请设置 PLAYWRIGHT_MODULE 或安装 playwright'); process.exit(2); }
+const { chromium } = pw;
 
 const BASE = (process.env.ACC_BASE || 'http://127.0.0.1:18181').replace(/\/$/, '');
 const CLOCK = process.env.ACC_CLOCK_FILE || '/tmp/acceptance-ui-clock';
@@ -106,7 +111,7 @@ async function noOverflow(page) {
     let text = await bodyText(page);
     check('职工登录后进入今日与月历（含姓名/服务器时间/今日操作）',
       page.url().endsWith('/today') && text.includes('林青') && text.includes('服务器时间') &&
-      text.includes('打上班卡') && text.includes('申请整日假') && text.includes('打下班卡'), page.url() + ' | ' + text.slice(0, 300));
+      text.includes('打上班卡') && text.includes('申请请假') && text.includes('打下班卡'), page.url() + ' | ' + text.slice(0, 300));
     check('今日页展示月度记录与图例', text.includes('月度记录'), text.slice(0, 200));
 
     // 点 6/10 打开日详情
@@ -229,11 +234,18 @@ async function noOverflow(page) {
     const ctx3 = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const p3 = await ctx3.newPage();
     p3.on('pageerror', (e) => pageErrors.push('admin: ' + String(e)));
-    await login(p3, 'admin', 'Admin@12345', '/approvals');
+    await login(p3, 'admin', 'Admin@12345', '/dashboard');
+    await p3.getByRole('heading', { name: '工作台' }).first().waitFor({ timeout: 8000 }).catch(() => {});
+    await p3.waitForTimeout(600);
+    text = await bodyText(p3);
+    check('管理员登录后进入工作台（/dashboard）', p3.url().endsWith('/dashboard') && text.includes('工作台'), p3.url() + ' | ' + text.slice(0, 200));
+    await shot(p3, 'ui-08-admin-dashboard');
+    await clickNav(p3, ['审批队列']);
+    await p3.waitForURL('**/approvals', { timeout: 6000 }).catch(() => {});
     await p3.getByRole('heading', { name: '审批队列' }).first().waitFor({ timeout: 8000 }).catch(() => {});
     await p3.waitForTimeout(600);
     text = await bodyText(p3);
-    check('管理员登录后进入审批队列并看到待审申请（林青 6/10 补下班 18:01）',
+    check('管理员可进入审批队列并看到待审申请（林青 6/10 补下班 18:01）',
       p3.url().endsWith('/approvals') && text.includes('审批队列') && text.includes('林青') && text.includes('18:01'), text.slice(0, 400));
     await shot(p3, 'ui-09-admin-approvals');
 
@@ -356,7 +368,8 @@ async function noOverflow(page) {
     // 管理端 390px：审批队列与月度报表不溢出
     await p3.setViewportSize({ width: 390, height: 844 });
     await p3.goto(BASE + '/approvals', { waitUntil: 'domcontentloaded' });
-    await p3.waitForTimeout(1000);
+    await p3.getByRole('heading', { name: '审批队列' }).first().waitFor({ timeout: 8000 }).catch(() => {});
+    await p3.waitForTimeout(600);
     check('390px 审批队列可达且无横向溢出', (await bodyText(p3)).includes('审批队列') && (await noOverflow(p3)), await p3.evaluate(() => document.documentElement.scrollWidth + '>' + window.innerWidth).catch(() => ''));
     await shot(p3, 'ui-18-mobile-admin-approvals');
     await p3.goto(BASE + '/reports', { waitUntil: 'domcontentloaded' });

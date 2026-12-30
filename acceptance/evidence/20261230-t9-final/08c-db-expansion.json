@@ -1,0 +1,332 @@
+{
+  "total": 65,
+  "passed": 65,
+  "failed": 0,
+  "results": [
+    {
+      "case": "DB-main",
+      "name": "D01 基础表 7 张",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D02 视图 2 个",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D03 overtime_request 12 列",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D04 overtime_request 4 个命名 CHECK",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D05 overtime_request 4 个命名索引",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D06 uq_overtime_active = (employee_id,active_date) 唯一",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D07 active_date 为 STORED 生成列",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D08 overtime_request 3 个外键",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D09 attendance_request 新增 2 个可空列",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D10 leave_type = varchar(8)/可空/utf8mb4_0900_bin",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D11 group_id = bigint unsigned/可空",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D12 idx_request_group 存在",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D13 ck_request_leave_type 为 CHECK",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D14 account 两列 NOT NULL DEFAULT 0",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D15 account 两列为 tinyint unsigned",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D16 account 两个命名 CHECK",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D17 v_approved_day 9 列且 leave_type 为末列",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D18 v_raw_day 4 列不变",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D19 所有 LEAVE 行 leave_type/group_id 非空",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D20 所有 FIX 行 leave_type/group_id 为 NULL",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D21 account 两标志取值仅 0/1",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D22 演示库 seed：12 月 10 条申请 / 4 条加班 / 102 条打卡",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D23 加班 seed 状态与 active_date",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D24 请假 seed 假种与组",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D25 多日假组大小（9201 组 3 行，其余单日 1 行）",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D26 多日假 group_id = 组内最小 id（仅 9201 组非自身）",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D27 v_approved_day 假种映射（PERSONAL:2、SICK:1）",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D29 加班起止相等被 ck_overtime_time_range 拒绝",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D30 PENDING 带处理人被 ck_overtime_handling 拒绝",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D31 REJECTED 缺意见被 ck_overtime_handling 拒绝",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D32 APPROVED 处理早于提交被 ck_overtime_handling 拒绝",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D33 同员工同日重复待审/已批被 uq_overtime_active 拒绝",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D34 加班理由空白被 ck_overtime_reason 拒绝",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D35 加班状态非法被 CHECK 拒绝（ck_overtime_status/ck_overtime_handling）",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D36 加班日期不在工作日历被 fk_overtime_work_calendar 拒绝",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D37 请假缺 leave_type 被 ck_request_leave_type 拒绝",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D38 请假假种非法被 ck_request_leave_type 拒绝",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D39 补卡带 leave_type 被 ck_request_leave_type 拒绝",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D40 account 标志只能 0/1（UPDATE 2 被拒）",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D41 DB 不强制 LEAVE.group_id 非空（无 NOT NULL CHECK）",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D42 被驳回加班不占位：E03 12/22 可重提 PENDING",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D43 att_app 对 overtime_request 仅 SELECT/INSERT/UPDATE",
+      "passed": true
+    },
+    {
+      "case": "DB-main",
+      "name": "D44 att_app 对 overtime_request 无 DELETE",
+      "passed": true
+    },
+    {
+      "case": "DB-migration",
+      "name": "M01 root socket 可连接",
+      "passed": true
+    },
+    {
+      "case": "DB-migration",
+      "name": "M01 创建临时迁移库",
+      "passed": true
+    },
+    {
+      "case": "DB-migration",
+      "name": "M02 装载 旧结构 6 表",
+      "passed": true
+    },
+    {
+      "case": "DB-migration",
+      "name": "M02 装载 旧视图（8 列）",
+      "passed": true
+    },
+    {
+      "case": "DB-migration",
+      "name": "M02 装载 基础管理员",
+      "passed": true
+    },
+    {
+      "case": "DB-migration",
+      "name": "M02 装载 旧 2026-06 演示数据",
+      "passed": true
+    },
+    {
+      "case": "DB-migration",
+      "name": "M02 装载 旧 2026-12 演示数据",
+      "passed": true
+    },
+    {
+      "case": "DB-migration",
+      "name": "M03 首次迁移：rc=0 且 CORE CHECKS PASS",
+      "passed": true
+    },
+    {
+      "case": "DB-migration",
+      "name": "M03 首次迁移：无 CORE FAIL 汇总",
+      "passed": true
+    },
+    {
+      "case": "DB-migration",
+      "name": "M04 迁移后申请 9 行（4 假 + 5 补卡）",
+      "passed": true
+    },
+    {
+      "case": "DB-migration",
+      "name": "M05 历史 4 条 LEAVE 回填 PERSONAL 且 group_id=id",
+      "passed": true
+    },
+    {
+      "case": "DB-migration",
+      "name": "M06 历史 5 条 FIX 两列保持 NULL",
+      "passed": true
+    },
+    {
+      "case": "DB-migration",
+      "name": "M07 account 标志全 0",
+      "passed": true
+    },
+    {
+      "case": "DB-migration",
+      "name": "M08 overtime_request 建表成功且为空",
+      "passed": true
+    },
+    {
+      "case": "DB-migration",
+      "name": "M09 迁移后 7 张基础表 / 2 个视图",
+      "passed": true
+    },
+    {
+      "case": "DB-migration",
+      "name": "M10 迁移后 v_approved_day 历史假种统一回填 PERSONAL（3 条已批假）",
+      "passed": true
+    },
+    {
+      "case": "DB-migration",
+      "name": "M11 迁移后 attendance_request 新列/索引/CHECK 就位",
+      "passed": true
+    },
+    {
+      "case": "DB-migration",
+      "name": "M03 重复迁移（幂等）：rc=0 且 CORE CHECKS PASS",
+      "passed": true
+    },
+    {
+      "case": "DB-migration",
+      "name": "M03 重复迁移（幂等）：无 CORE FAIL 汇总",
+      "passed": true
+    },
+    {
+      "case": "DB-migration",
+      "name": "M12 重复迁移后数据不变（9/4/5）",
+      "passed": true
+    },
+    {
+      "case": "DB-migration",
+      "name": "M13 重复迁移后历史假种保持 PERSONAL（4）且不重复加 CHECK",
+      "passed": true
+    },
+    {
+      "case": "DB-migration",
+      "name": "M14 重复迁移后 overtime_request 仍为空、account 标志仍 0",
+      "passed": true
+    }
+  ]
+}

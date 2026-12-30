@@ -1,0 +1,23 @@
+UI 阶段4 验收开始：BASE=http://127.0.0.1:18181 OUT=/home/lsir/数据库课程设计/acceptance/evidence/20261230-t9-final/stage4
+PASS  A24 管理员登录落地 /dashboard；summary API 与 KPI/待审/趋势基线
+PASS  A24 趋势点 12/22 → 异常名单（E02 缺勤、E03 缺上班卡）→ 日详情 → Esc 关闭
+PASS  A20/A26 重置前用旧密码登录 E02，保留旧会话用于撤销验证
+      导出文件：export-attendance-monthly-2026-12.xlsx
+PASS  A25 月度报表基线；导出 Excel 下载 → xlsx 结构/表头/数据行/合计/格式校验
+PASS  A23/A22 审批队列合并筛选：待审 6 条 → 加班 1 / 请假与补卡 5 / 全部 6
+PASS  A23 审批 9303 加班：弹窗显示有效卡口径 → 通过 → VERIFIED 且 0 分钟 → 待审数 5
+PASS  A22 审批 9201 多日年假：整组 3 个工作日/逐日冲突检查 3 项 → 通过 → 待审数 4
+PASS  A26 基础资料重置 E02 密码：12 位临时密码仅显示一次、不泄露到 URL/存储/控制台，旧会话被撤销
+PASS  A26 临时密码登录 → 强制改密页 → 受限会话 403 PASSWORD_CHANGE_REQUIRED → 新密码生效、旧/临时密码失效
+PASS  A22 员工 E01 新建“年假”单日假（12/29）→ 列表/详情显示年假与待审批 → 撤回
+PASS  A23 员工 E01 加班页签新建 12/28 18:30–20:00 加班 → 列表/详情 → 撤回
+PASS  A25 员工 E01 月报：可读“加班（小时）”列并显示 0.07 小时
+PASS  A26 员工 E01 通过账户菜单改密：旧密码失效、会话撤销、新密码重登成功
+PASS  响应式：375/768/1024 下工作台/审批/报表/基础资料/我的申请(加班)/月报/改密无横向溢出；375 底部导航 5/3 项
+PASS  键盘可达：Tab 顺序完成管理员登录且焦点环可见；Tab 到 12/22 趋势点按 Enter 打开异常名单，Esc 关闭
+      过渡时长：正常=0.15s，reduced=0.00001s
+PASS  reduced-motion：媒体查询生效、全局过渡被抑制，E02 新密码下今日/我的申请/报表可操作
+PASS  诊断：无 pageerror、无未预期 console error/失败请求/HTTP≥400（登录前 401 探测除外）
+=== STAGE 4 SUMMARY ===
+total=17 pass=17 fail=0
+证据目录: /home/lsir/数据库课程设计/acceptance/evidence/20261230-t9-final/stage4

@@ -134,6 +134,8 @@ void Api::register_routes(httplib::Server& svr) {
   svr.Post("/api/v1/session", [this](const auto& req, auto& res) { handle_session_post(req, res); });
   svr.Get("/api/v1/session", [this](const auto& req, auto& res) { handle_session_get(req, res); });
   svr.Delete("/api/v1/session", [this](const auto& req, auto& res) { handle_session_delete(req, res); });
+  svr.Post("/api/v1/session/password",
+           [this](const auto& req, auto& res) { handle_session_password(req, res); });
 
   svr.Get("/api/v1/departments", [this](const auto& req, auto& res) { handle_departments_get(req, res); });
   svr.Post("/api/v1/departments", [this](const auto& req, auto& res) { handle_departments_post(req, res); });
@@ -142,6 +144,8 @@ void Api::register_routes(httplib::Server& svr) {
   svr.Post("/api/v1/employees", [this](const auto& req, auto& res) { handle_employees_post(req, res); });
   svr.Patch(R"(/api/v1/employees/([0-9]+))",
             [this](const auto& req, auto& res) { handle_employee_patch(req, res); });
+  svr.Post(R"(/api/v1/employees/([^/]+)/password-reset)",
+           [this](const auto& req, auto& res) { handle_employee_password_reset(req, res); });
 
   svr.Get("/api/v1/calendar", [this](const auto& req, auto& res) { handle_calendar_get(req, res); });
   svr.Post("/api/v1/calendar/init",
@@ -157,6 +161,24 @@ void Api::register_routes(httplib::Server& svr) {
           [this](const auto& req, auto& res) { handle_attendance_day(req, res); });
   svr.Get("/api/v1/reports/monthly",
           [this](const auto& req, auto& res) { handle_report_monthly(req, res); });
+  svr.Get("/api/v1/reports/monthly/export",
+          [this](const auto& req, auto& res) { handle_report_export(req, res); });
+
+  svr.Get("/api/v1/dashboard/summary",
+          [this](const auto& req, auto& res) { handle_dashboard_summary(req, res); });
+  svr.Get("/api/v1/dashboard/trend",
+          [this](const auto& req, auto& res) { handle_dashboard_trend(req, res); });
+  svr.Get("/api/v1/dashboard/abnormal",
+          [this](const auto& req, auto& res) { handle_dashboard_abnormal(req, res); });
+
+  svr.Get("/api/v1/overtime-requests",
+          [this](const auto& req, auto& res) { handle_overtime_requests_get(req, res); });
+  svr.Post("/api/v1/overtime-requests",
+           [this](const auto& req, auto& res) { handle_overtime_requests_post(req, res); });
+  svr.Post(R"(/api/v1/overtime-requests/([0-9]+)/cancel)",
+           [this](const auto& req, auto& res) { handle_overtime_cancel(req, res); });
+  svr.Post(R"(/api/v1/overtime-requests/([0-9]+)/review)",
+           [this](const auto& req, auto& res) { handle_overtime_review(req, res); });
 
   svr.Post("/api/v1/requests", [this](const auto& req, auto& res) { handle_requests_post(req, res); });
   svr.Get("/api/v1/requests", [this](const auto& req, auto& res) { handle_requests_get(req, res); });

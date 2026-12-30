@@ -27,7 +27,11 @@ export function MetricStrip({
     <div
       className={cn(
         "grid gap-px overflow-hidden rounded-xl border bg-border",
-        items.length === 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-2 lg:grid-cols-4",
+        items.length === 3
+          ? "grid-cols-1 sm:grid-cols-3"
+          : items.length === 5
+            ? "grid-cols-2 lg:grid-cols-5"
+            : "grid-cols-2 lg:grid-cols-4",
         className,
       )}
     >

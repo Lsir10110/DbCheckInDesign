@@ -1,0 +1,258 @@
+{
+  "admin /dashboard @1440": {
+    "overflow": false,
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "interactive": 16,
+    "noName": [],
+    "noNameCount": 0,
+    "unlabeled": [],
+    "unlabeledCount": 0,
+    "smallTargets": [],
+    "smallTargetsCount": 0
+  },
+  "admin /approvals @1440": {
+    "overflow": false,
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "interactive": 17,
+    "noName": [],
+    "noNameCount": 0,
+    "unlabeled": [],
+    "unlabeledCount": 0,
+    "smallTargets": [],
+    "smallTargetsCount": 0
+  },
+  "admin /reports @1440": {
+    "overflow": false,
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "interactive": 15,
+    "noName": [],
+    "noNameCount": 0,
+    "unlabeled": [],
+    "unlabeledCount": 0,
+    "smallTargets": [],
+    "smallTargetsCount": 0
+  },
+  "admin /base @1440": {
+    "overflow": false,
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "interactive": 15,
+    "noName": [
+      {
+        "tag": "input",
+        "type": null,
+        "id": "new-department-name",
+        "cls": "w-full min-w-0 rounded-lg border border-"
+      }
+    ],
+    "noNameCount": 1,
+    "unlabeled": [],
+    "unlabeledCount": 0,
+    "smallTargets": [
+      {
+        "tag": "button",
+        "text": "部门 3",
+        "w": 63,
+        "h": 23,
+        "id": "radix-_r_2_-trigger-departments"
+      },
+      {
+        "tag": "button",
+        "text": "人员 4",
+        "w": 63,
+        "h": 23,
+        "id": "radix-_r_2_-trigger-employees"
+      },
+      {
+        "tag": "button",
+        "text": "工作日历",
+        "w": 74,
+        "h": 23,
+        "id": "radix-_r_2_-trigger-calendar"
+      }
+    ],
+    "smallTargetsCount": 3
+  },
+  "e01 /today @1440": {
+    "overflow": false,
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "interactive": 46,
+    "noName": [],
+    "noNameCount": 0,
+    "unlabeled": [],
+    "unlabeledCount": 0,
+    "smallTargets": [],
+    "smallTargetsCount": 0
+  },
+  "e01 /requests @1440": {
+    "overflow": false,
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "interactive": 20,
+    "noName": [],
+    "noNameCount": 0,
+    "unlabeled": [],
+    "unlabeledCount": 0,
+    "smallTargets": [
+      {
+        "tag": "button",
+        "text": "请假与补卡",
+        "w": 86,
+        "h": 23,
+        "id": "radix-_r_2_-trigger-leave"
+      },
+      {
+        "tag": "button",
+        "text": "加班",
+        "w": 50,
+        "h": 23,
+        "id": "radix-_r_2_-trigger-overtime"
+      }
+    ],
+    "smallTargetsCount": 2
+  },
+  "e01 /reports @1440": {
+    "overflow": false,
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "interactive": 46,
+    "noName": [],
+    "noNameCount": 0,
+    "unlabeled": [],
+    "unlabeledCount": 0,
+    "smallTargets": [],
+    "smallTargetsCount": 0
+  },
+  "admin /dashboard @375": {
+    "overflow": false,
+    "scrollWidth": 375,
+    "innerWidth": 375,
+    "interactive": 15,
+    "noName": [],
+    "noNameCount": 0,
+    "unlabeled": [],
+    "unlabeledCount": 0,
+    "smallTargets": [],
+    "smallTargetsCount": 0
+  },
+  "admin /approvals @375": {
+    "overflow": false,
+    "scrollWidth": 375,
+    "innerWidth": 375,
+    "interactive": 16,
+    "noName": [],
+    "noNameCount": 0,
+    "unlabeled": [],
+    "unlabeledCount": 0,
+    "smallTargets": [],
+    "smallTargetsCount": 0
+  },
+  "admin /reports @375": {
+    "overflow": false,
+    "scrollWidth": 375,
+    "innerWidth": 375,
+    "interactive": 14,
+    "noName": [],
+    "noNameCount": 0,
+    "unlabeled": [],
+    "unlabeledCount": 0,
+    "smallTargets": [],
+    "smallTargetsCount": 0
+  },
+  "admin /base @375": {
+    "overflow": false,
+    "scrollWidth": 375,
+    "innerWidth": 375,
+    "interactive": 14,
+    "noName": [
+      {
+        "tag": "input",
+        "type": null,
+        "id": "new-department-name",
+        "cls": "w-full min-w-0 rounded-lg border border-"
+      }
+    ],
+    "noNameCount": 1,
+    "unlabeled": [],
+    "unlabeledCount": 0,
+    "smallTargets": [
+      {
+        "tag": "button",
+        "text": "部门 3",
+        "w": 63,
+        "h": 23,
+        "id": "radix-_r_2_-trigger-departments"
+      },
+      {
+        "tag": "button",
+        "text": "人员 4",
+        "w": 63,
+        "h": 23,
+        "id": "radix-_r_2_-trigger-employees"
+      },
+      {
+        "tag": "button",
+        "text": "工作日历",
+        "w": 74,
+        "h": 23,
+        "id": "radix-_r_2_-trigger-calendar"
+      }
+    ],
+    "smallTargetsCount": 3
+  },
+  "e01 /today @375": {
+    "overflow": false,
+    "scrollWidth": 375,
+    "innerWidth": 375,
+    "interactive": 45,
+    "noName": [],
+    "noNameCount": 0,
+    "unlabeled": [],
+    "unlabeledCount": 0,
+    "smallTargets": [],
+    "smallTargetsCount": 0
+  },
+  "e01 /requests @375": {
+    "overflow": false,
+    "scrollWidth": 375,
+    "innerWidth": 375,
+    "interactive": 7,
+    "noName": [],
+    "noNameCount": 0,
+    "unlabeled": [],
+    "unlabeledCount": 0,
+    "smallTargets": [
+      {
+        "tag": "button",
+        "text": "请假与补卡",
+        "w": 86,
+        "h": 23,
+        "id": "radix-_r_2_-trigger-leave"
+      },
+      {
+        "tag": "button",
+        "text": "加班",
+        "w": 50,
+        "h": 23,
+        "id": "radix-_r_2_-trigger-overtime"
+      }
+    ],
+    "smallTargetsCount": 2
+  },
+  "e01 /reports @375": {
+    "overflow": false,
+    "scrollWidth": 375,
+    "innerWidth": 375,
+    "interactive": 8,
+    "noName": [],
+    "noNameCount": 0,
+    "unlabeled": [],
+    "unlabeledCount": 0,
+    "smallTargets": [],
+    "smallTargetsCount": 0
+  }
+}

@@ -5,7 +5,9 @@
 -- 权限原则（docs/03）：
 --   * 无建删表/改表权限；无 DELETE（业务历史不物理删除）。
 --   * punch 仅 SELECT、INSERT（原始事实不可改）。
---   * 其余业务表 SELECT、INSERT、UPDATE；两个视图 SELECT。
+--   * 其余业务表（含 2026-12-29 新增的 overtime_request）SELECT、INSERT、UPDATE；
+--     两个视图 SELECT。overtime_request 同样不授予 DELETE。
+--   * account / attendance_request 新增列随原表级权限自动覆盖，无需逐列授权。
 
 SET NAMES utf8mb4;
 
@@ -16,6 +18,7 @@ GRANT SELECT, INSERT, UPDATE ON `attendance`.`account`            TO 'att_app'@'
 GRANT SELECT, INSERT, UPDATE ON `attendance`.`work_calendar`      TO 'att_app'@'localhost';
 GRANT SELECT, INSERT          ON `attendance`.`punch`             TO 'att_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON `attendance`.`attendance_request` TO 'att_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON `attendance`.`overtime_request`   TO 'att_app'@'localhost';
 GRANT SELECT                  ON `attendance`.`v_raw_day`         TO 'att_app'@'localhost';
 GRANT SELECT                  ON `attendance`.`v_approved_day`    TO 'att_app'@'localhost';
 
@@ -25,5 +28,6 @@ GRANT SELECT, INSERT, UPDATE ON `attendance`.`account`            TO 'att_app'@'
 GRANT SELECT, INSERT, UPDATE ON `attendance`.`work_calendar`      TO 'att_app'@'127.0.0.1';
 GRANT SELECT, INSERT          ON `attendance`.`punch`             TO 'att_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON `attendance`.`attendance_request` TO 'att_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON `attendance`.`overtime_request`   TO 'att_app'@'127.0.0.1';
 GRANT SELECT                  ON `attendance`.`v_raw_day`         TO 'att_app'@'127.0.0.1';
 GRANT SELECT                  ON `attendance`.`v_approved_day`    TO 'att_app'@'127.0.0.1';

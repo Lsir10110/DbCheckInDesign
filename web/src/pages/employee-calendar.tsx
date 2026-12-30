@@ -211,7 +211,7 @@ export function EmployeeCalendarPage() {
                       onClick={() => selectEmployee(employee.id)}
                       aria-pressed={selected}
                       className={cn(
-                        "flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors duration-150 ease-out-strong outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.99]",
+                        "flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-[background-color,scale] duration-150 ease-out-strong outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.99]",
                         selected ? "bg-[#f4f1ea]" : "hover:bg-[#fbfaf7]",
                       )}
                     >

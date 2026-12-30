@@ -118,12 +118,45 @@ export function InlineError({
   )
 }
 
-/** 表单内错误提示（含请求编号）。 */
+/** 表单内错误提示（含请求编号、缺失日历日期与冲突日期）。 */
 export function FormError({ error }: { error: ApiError | null }) {
   if (!error) return null
   return (
-    <p role="alert" className="rounded-lg border border-status-absent/30 bg-status-absent-soft px-3 py-2 text-[12px] leading-5 text-status-absent">
-      {describeError(error)}
-    </p>
+    <div
+      role="alert"
+      className="space-y-2 rounded-lg border border-status-absent/30 bg-status-absent-soft px-3 py-2 text-[12px] leading-5 text-status-absent"
+    >
+      <p>{describeError(error)}</p>
+      {error.conflictDates.length > 0 && (
+        <div className="space-y-1">
+          <p className="font-medium">冲突日期</p>
+          <ul className="flex flex-wrap gap-1.5" aria-label="冲突日期">
+            {error.conflictDates.map((date) => (
+              <li
+                key={date}
+                className="rounded-md border border-status-absent/25 bg-card px-1.5 py-0.5 leading-4 tabular-nums"
+              >
+                {date}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {error.missingDates.length > 0 && (
+        <div className="space-y-1">
+          <p className="font-medium">缺失日历日期</p>
+          <ul className="flex flex-wrap gap-1.5" aria-label="缺失日历日期">
+            {error.missingDates.map((date) => (
+              <li
+                key={date}
+                className="rounded-md border border-status-absent/25 bg-card px-1.5 py-0.5 leading-4 tabular-nums"
+              >
+                {date}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
   )
 }

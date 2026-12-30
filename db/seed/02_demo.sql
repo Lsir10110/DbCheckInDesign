@@ -15,7 +15,8 @@
 --     6/19（周五）端午节休息，6/20–21 为周末，其余周一至周五工作（6/8–6/12 为第 2 个完整工作周）。
 --     E03 6/15–6/30 在职区间内共 11 个工作日（6/19 不计）。
 --   * E01 原始卡：6/8 09:00/18:00；6/9 09:05/17:50；6/10 08:55 上班、无下班。
---   * E01 申请：6/10 FIX_OUT 18:01 待审；6/11 LEAVE 已批准。
+--   * E01 申请：6/10 FIX_OUT 18:01 待审；6/11 LEAVE 已批准（PERSONAL 事假，单日假 group_id=id=2）。
+--     （2026-12-29 P0：attendance_request 新增 leave_type/group_id；LEAVE 必填假种，FIX 两列为 NULL。）
 --   * E02、E03 无卡无申请；E04 与 6 月无在职交集、不进入 6 月月报。
 --   * 基准截止 2026-06-12 之前的工作日与节假日无关，故预期不变（待审/批准后）：
 --     E01 W5 L1 N1→2 B1 M1→0 A1 D4 P2→3 50.00%→75.00%；E02 0.00%；
@@ -66,11 +67,12 @@ INSERT INTO `punch` (`id`, `employee_id`, `work_date`, `direction`, `punched_at`
   (5, 1, '2026-06-10', 'IN',  '2026-06-10 08:55:00');
 
 -- E01 申请：6/10 补下班卡待审；6/11 整日假已批准（处理人 admin = account.id 1）
+-- 单日假 group_id = 自身 id；补卡 leave_type/group_id 为 NULL（docs/03 §2）。
 INSERT INTO `attendance_request`
   (`id`, `employee_id`, `work_date`, `kind`, `proposed_time`, `reason`, `status`,
-   `submitted_at`, `handled_by`, `handled_at`, `comment`)
+   `submitted_at`, `handled_by`, `handled_at`, `comment`, `leave_type`, `group_id`)
 VALUES
   (1, 1, '2026-06-10', 'FIX_OUT', '18:01:00', '当天离开时忘记打下班卡，实际 18:01 离开公司。', 'PENDING',
-   '2026-06-11 08:40:00', NULL, NULL, NULL),
+   '2026-06-11 08:40:00', NULL, NULL, NULL, NULL, NULL),
   (2, 1, '2026-06-11', 'LEAVE', NULL, '家中事务，申请整日假。', 'APPROVED',
-   '2026-06-09 16:10:00', 1, '2026-06-10 09:12:00', '已确认，准假。');
+   '2026-06-09 16:10:00', 1, '2026-06-10 09:12:00', '已确认，准假。', 'PERSONAL', 2);

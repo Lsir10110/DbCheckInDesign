@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <iostream>
+#include <set>
 #include <vector>
 
 #include "errors.hpp"
@@ -30,6 +31,49 @@ std::string build_session_cookie(const std::string& token, bool secure, bool cle
   return cookie;
 }
 
+void validate_new_password(const std::string& value, const std::string& old_password) {
+  const std::size_t chars = utf8_char_count(value);
+  if (chars < 10 || chars > 64) {
+    throw invalid_field("new_password", "新密码长度必须为 10 到 64 个字符");
+  }
+  if (trim(value).empty()) {
+    throw invalid_field("new_password", "新密码不能全部为空白");
+  }
+  if (value == old_password) {
+    throw invalid_field("new_password", "新密码不得与原密码相同");
+  }
+}
+
+std::size_t unbiased_index(std::size_t n) {
+  // 用 unsigned int 保存上界：256 能被 n 整除时 limit=256，不能压成 unsigned char（会变 0）。
+  const unsigned int limit = 256u - (256u % static_cast<unsigned int>(n));
+  while (true) {
+    const unsigned int b = random_bytes(1)[0];
+    if (b < limit) return static_cast<std::size_t>(b) % n;
+  }
+}
+
+std::string generate_temporary_password() {
+  static const std::string kUpper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  static const std::string kLower = "abcdefghijklmnopqrstuvwxyz";
+  static const std::string kDigit = "0123456789";
+  const std::string all = kUpper + kLower + kDigit;
+  auto pick = [](const std::string& set) {
+    return set[unbiased_index(set.size())];
+  };
+  std::string out;
+  out.reserve(12);
+  out.push_back(pick(kUpper));
+  out.push_back(pick(kLower));
+  out.push_back(pick(kDigit));
+  for (int i = 0; i < 9; ++i) out.push_back(pick(all));
+  for (std::size_t i = out.size() - 1; i > 0; --i) {
+    const std::size_t j = unbiased_index(i + 1);
+    std::swap(out[i], out[j]);
+  }
+  return out;
+}
+
 }  // namespace
 
 // ---------- 会话 ----------
@@ -42,41 +86,56 @@ void Api::handle_session_post(const httplib::Request& req, httplib::Response& re
     const std::string username = lower_ascii(trim(username_raw));
     const int64_t as_of = now_epoch();
 
+    DbConn db(cfg_);
     bool found = false;
     bool ok = false;
     uint64_t account_id = 0;
     bool enabled = false;
+    bool must_change = false;
     {
-      DbConn db(cfg_);
+      Transaction tx(db);
       if (!username.empty() && username.size() <= 48 && !password.empty() &&
           password.size() <= 1024) {
         Statement st(db,
-                     "SELECT id, password_hash, enabled FROM account WHERE username = ?");
+                     "SELECT id, password_hash, enabled, must_change_password, "
+                     "       temp_password_used "
+                     "FROM account WHERE username = ? FOR UPDATE");
         st.str(0, username);
         Result r = st.query();
         if (!r.empty()) {
           found = true;
-          account_id = 0;
           const std::string id_str = r.rows[0][0].value_or("");
           const std::string hash = r.rows[0][1].value_or("");
           enabled = r.rows[0][2].value_or("0") == "1";
+          must_change = r.rows[0][3].value_or("0") == "1";
+          const bool temp_used = r.rows[0][4].value_or("0") == "1";
           ok = parse_u64(id_str, account_id) && password_verify(hash, password);
+          if (ok) {
+            // 方案 A：临时密码只能成功登录一次；已消耗后再登录一律按凭证错误处理。
+            if (must_change && temp_used) ok = false;
+          }
         }
       }
       if (!found) {
         // 对未知账号做一次等价耗时校验，避免通过响应时间区分账号是否存在。
-        (void)password_verify(dummy_hash_, password);
+        const std::string dummy_input = password.size() <= 1024 ? password : std::string();
+        (void)password_verify(dummy_hash_, dummy_input);
       }
       if (!found || !ok || !enabled) {
         throw ApiError(401, "INVALID_CREDENTIALS", "用户名或密码错误");
       }
-      Session session = sessions_.create(account_id);
-      SessionUser user = load_session_user(db, account_id);
-      const Json data = session_user_json(user, session.csrf);
-      res.set_header("Set-Cookie",
-                     build_session_cookie(session.token, cfg_.cookie_secure, false, 0));
-      send_json(res, 200, data, format_timestamp(as_of));
+      if (must_change) {
+        Statement up(db, "UPDATE account SET temp_password_used = 1 WHERE id = ?");
+        up.i64(0, static_cast<int64_t>(account_id)).exec();
+      }
+      tx.commit();
     }
+    Session session = sessions_.create(account_id, must_change);
+    SessionUser user = load_session_user(db, account_id);
+    const Json data = session_user_json(user, session.csrf);
+    res.set_header("Set-Cookie",
+                   build_session_cookie(session.token, cfg_.cookie_secure, false, 0));
+    send_json(res, 200, data, format_timestamp(as_of));
   });
 }
 
@@ -84,7 +143,7 @@ void Api::handle_session_get(const httplib::Request& req, httplib::Response& res
   run(req, res, [&](const std::string& /*request_id*/) {
     const int64_t as_of = now_epoch();
     DbConn db(cfg_);
-    AuthContext auth = authenticate(db, req, false);
+    AuthContext auth = authenticate(db, req, false, true);
     send_json(res, 200, session_user_json(auth.user, auth.session.csrf), format_timestamp(as_of));
   });
 }
@@ -94,10 +153,45 @@ void Api::handle_session_delete(const httplib::Request& req, httplib::Response& 
     parse_optional_empty_body(req);
     const int64_t as_of = now_epoch();
     DbConn db(cfg_);
-    AuthContext auth = authenticate(db, req, true);
+    AuthContext auth = authenticate(db, req, true, true);
     sessions_.erase(auth.session.token);
     res.set_header("Set-Cookie",
                    build_session_cookie("", cfg_.cookie_secure, true, 0));
+    send_json(res, 200, Json(nullptr), format_timestamp(as_of));
+  });
+}
+
+void Api::handle_session_password(const httplib::Request& req, httplib::Response& res) {
+  run(req, res, [&](const std::string& /*request_id*/) {
+    DbConn db(cfg_);
+    AuthContext auth = authenticate(db, req, true, true);
+    const Json body = parse_json_object(req, {"old_password", "new_password"});
+    const std::string old_password = require_string(body, "old_password");
+    const std::string new_password = require_string(body, "new_password");
+    const int64_t as_of = now_epoch();
+
+    {
+      Transaction tx(db);
+      {
+        Statement st(db, "SELECT password_hash FROM account WHERE id = ? FOR UPDATE");
+        st.i64(0, static_cast<int64_t>(auth.user.account_id));
+        Result r = st.query();
+        if (r.empty()) throw session_expired();
+        const std::string current_hash = r.rows[0][0].value_or("");
+        if (!password_verify(current_hash, old_password)) {
+          throw invalid_old_password();
+        }
+        validate_new_password(new_password, old_password);
+        const std::string new_hash = password_hash(new_password);
+        Statement up(db,
+                     "UPDATE account SET password_hash = ?, must_change_password = 0, "
+                     "       temp_password_used = 0 WHERE id = ?");
+        up.str(0, new_hash).i64(1, static_cast<int64_t>(auth.user.account_id)).exec();
+      }
+      tx.commit();
+    }
+    sessions_.erase_by_account(auth.user.account_id);
+    res.set_header("Set-Cookie", build_session_cookie("", cfg_.cookie_secure, true, 0));
     send_json(res, 200, Json(nullptr), format_timestamp(as_of));
   });
 }
@@ -368,17 +462,29 @@ void Api::handle_employee_patch(const httplib::Request& req, httplib::Response& 
         throw invalid_field("last_work_date", "最后在职日不得早于入职日");
       }
       {
-        Statement qs(db,
-                     "SELECT DISTINCT work_date FROM attendance_request "
-                     "WHERE employee_id = ? AND work_date > ? "
-                     "  AND status IN ('PENDING', 'APPROVED') ORDER BY work_date");
-        qs.i64(0, static_cast<int64_t>(employee_id)).str(1, raw);
-        Result qr = qs.query();
-        if (!qr.empty()) {
-          std::vector<std::string> dates;
-          for (const auto& row : qr.rows) dates.push_back(row[0].value_or(""));
+        std::set<std::string> conflicts;
+        {
+          Statement qs(db,
+                       "SELECT DISTINCT work_date FROM attendance_request "
+                       "WHERE employee_id = ? AND work_date > ? "
+                       "  AND status IN ('PENDING', 'APPROVED')");
+          qs.i64(0, static_cast<int64_t>(employee_id)).str(1, raw);
+          Result qr = qs.query();
+          for (const auto& row : qr.rows) conflicts.insert(row[0].value_or(""));
+        }
+        {
+          Statement qo(db,
+                       "SELECT DISTINCT work_date FROM overtime_request "
+                       "WHERE employee_id = ? AND work_date > ? "
+                       "  AND status IN ('PENDING', 'APPROVED')");
+          qo.i64(0, static_cast<int64_t>(employee_id)).str(1, raw);
+          Result qr = qo.query();
+          for (const auto& row : qr.rows) conflicts.insert(row[0].value_or(""));
+        }
+        if (!conflicts.empty()) {
+          std::vector<std::string> dates(conflicts.begin(), conflicts.end());
           ApiError err = request_conflict(
-              "该日期之后存在待审或已批准申请，冲突日期：" + join_strings(dates, "、"),
+              "该日期之后存在待审或已批准申请（含加班），冲突日期：" + join_strings(dates, "、"),
               "last_work_date");
           err.conflict_dates = dates;
           throw err;
@@ -432,6 +538,66 @@ void Api::handle_employee_patch(const httplib::Request& req, httplib::Response& 
     auto row = find_roster_row(db, employee_id);
     if (!row) throw data_inconsistent("职工不存在或读取失败");
     send_json(res, 200, Json(*row), format_timestamp(as_of));
+  });
+}
+
+void Api::handle_employee_password_reset(const httplib::Request& req, httplib::Response& res) {
+  run(req, res, [&](const std::string& /*request_id*/) {
+    DbConn db(cfg_);
+    AuthContext auth = authenticate(db, req, true);
+    require_admin(auth);
+    const int64_t as_of = now_epoch();
+
+    const uint64_t employee_id = parse_id_value(req.matches[1].str(), "employee_id");
+    if (!trim(req.body).empty()) {
+      throw ApiError(422, "INVALID_FIELD", "该接口不接受请求体");
+    }
+
+    uint64_t account_id = 0;
+    std::string username;
+    {
+      Statement st(db,
+                   "SELECT a.id, a.username, a.role FROM employee e "
+                   "LEFT JOIN account a ON a.employee_id = e.id WHERE e.id = ?");
+      st.i64(0, static_cast<int64_t>(employee_id));
+      Result r = st.query();
+      if (r.empty()) throw not_found("职工不存在");
+      if (!r.rows[0][0].has_value()) throw not_found("职工未绑定账号");
+      const std::string role = r.rows[0][2].value_or("");
+      if (role != "EMPLOYEE") {
+        throw request_conflict("该职工绑定的账号不是职工账号");
+      }
+      if (!parse_u64(r.rows[0][0].value_or(""), account_id)) {
+        throw data_inconsistent("account.id 非数字");
+      }
+      if (!r.rows[0][1].has_value()) throw data_inconsistent("account.username 为空");
+      username = *r.rows[0][1];
+    }
+
+    const std::string temporary_password = generate_temporary_password();
+    const std::string temp_hash = password_hash(temporary_password);
+    {
+      Transaction tx(db);
+      Statement st(db, "SELECT role FROM account WHERE id = ? FOR UPDATE");
+      st.i64(0, static_cast<int64_t>(account_id));
+      Result r = st.query();
+      if (r.empty()) throw not_found("职工未绑定账号");
+      if (r.rows[0][0].value_or("") != "EMPLOYEE") {
+        throw request_conflict("该职工绑定的账号不是职工账号");
+      }
+      Statement up(db,
+                   "UPDATE account SET password_hash = ?, must_change_password = 1, "
+                   "       temp_password_used = 0 WHERE id = ?");
+      up.str(0, temp_hash).i64(1, static_cast<int64_t>(account_id)).exec();
+      tx.commit();
+    }
+    sessions_.erase_by_account(account_id);
+    res.set_header("Cache-Control", "no-store");
+    send_json(res, 200,
+              Json{{"employee_id", std::to_string(employee_id)},
+                   {"username", username},
+                   {"temporary_password", temporary_password}},
+              format_timestamp(as_of));
   });
 }
 

@@ -1,0 +1,36 @@
+ M web/src/App.tsx
+ M web/src/components/app-shell.tsx
+ M web/src/components/attendance-calendar.tsx
+ M web/src/components/day-detail-sheet.tsx
+ M web/src/components/metric-strip.tsx
+ M web/src/components/query-state.tsx
+ M web/src/components/request-detail-sheet.tsx
+ M web/src/components/request-dialog.tsx
+ M web/src/components/ui/alert-dialog.tsx
+ M web/src/components/ui/button.tsx
+ M web/src/components/ui/dialog.tsx
+ M web/src/components/ui/sheet.tsx
+ M web/src/components/ui/sonner.tsx
+ M web/src/components/ui/tabs.tsx
+ M web/src/lib/api.ts
+ M web/src/lib/date.ts
+ M web/src/lib/session.tsx
+ M web/src/lib/status.ts
+ M web/src/lib/types.ts
+ M web/src/lib/use-api.ts
+ M web/src/pages/approvals.tsx
+ M web/src/pages/base.tsx
+ M web/src/pages/employee-calendar.tsx
+ M web/src/pages/employee-today.tsx
+ M web/src/pages/login.tsx
+ M web/src/pages/my-requests.tsx
+ M web/src/pages/report.tsx
+?? web/src/components/change-password-dialog.tsx
+?? web/src/components/dashboard-trend-chart.tsx
+?? web/src/components/overtime-detail-sheet.tsx
+?? web/src/components/overtime-dialog.tsx
+?? web/src/components/password-input.tsx
+?? web/src/components/reset-password-dialog.tsx
+?? web/src/lib/password.ts
+?? web/src/pages/change-password.tsx
+?? web/src/pages/dashboard.tsx

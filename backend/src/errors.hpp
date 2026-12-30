@@ -27,8 +27,22 @@ inline ApiError invalid_field(const std::string& field, const std::string& messa
   return ApiError(422, "INVALID_FIELD", message, field);
 }
 
-inline ApiError not_workday(const std::string& message) {
-  return ApiError(422, "NOT_WORKDAY", message, "work_date");
+inline ApiError not_workday(const std::string& message,
+                            const std::string& field = "work_date") {
+  return ApiError(422, "NOT_WORKDAY", message, field);
+}
+
+inline ApiError not_employed(const std::string& message, const std::string& field) {
+  return ApiError(422, "NOT_EMPLOYED", message, field);
+}
+
+inline ApiError invalid_old_password(const std::string& message = "原密码不正确") {
+  return ApiError(422, "INVALID_OLD_PASSWORD", message, "old_password");
+}
+
+inline ApiError password_change_required() {
+  return ApiError(403, "PASSWORD_CHANGE_REQUIRED",
+                  "当前会话要求先修改密码，完成改密前不能访问其他功能");
 }
 
 inline ApiError invalid_time_order(const std::string& message,

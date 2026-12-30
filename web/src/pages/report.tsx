@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link } from "react-router-dom"
+import { toast } from "sonner"
 import {
   ArrowUpRight,
   BarChart3,
   CalendarRange,
   ChevronRight,
   Download,
+  Printer,
+  RefreshCw,
+  TriangleAlert,
 } from "lucide-react"
 import { cn } from "cn"
 import { DayDetailSheet } from "@/components/day-detail-sheet"
@@ -14,6 +18,12 @@ import { MonthSwitcher } from "@/components/month-switcher"
 import { PageHeader } from "@/components/page-header"
 import { RequestDialog, type RequestPrefill } from "@/components/request-dialog"
 import { StatusPill } from "@/components/status-pill"
+import { Spinner } from "@/components/ui/spinner"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { usePunchFlow } from "@/components/punch-confirm-dialog"
 import { InlineError, LoadingBlock, QueryErrorBlock } from "@/components/query-state"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -43,9 +53,12 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import {
+  ApiError,
+  exportMonthlyReport,
   fetchAttendanceMonth,
   fetchDepartments,
   fetchMonthlyReport,
+  toApiError,
 } from "@/lib/api"
 import {
   formatDateWithWeekday,
@@ -78,6 +91,8 @@ const EMPTY_TOTALS: ReportTotals = {
   early_days: 0,
   late_minutes: 0,
   early_minutes: 0,
+  overtime_minutes: 0,
+  overtime_hours: 0,
 }
 
 function Breakdown({
@@ -174,13 +189,14 @@ function MobileReportCard({
     ["缺卡", `${metrics.missing_days} 天`],
     ["缺勤", `${metrics.absent_days} 天`],
     ["迟到 / 早退", `${metrics.late_days} / ${metrics.early_days}`],
+    ["加班（小时）", metrics.overtime_hours.toFixed(2)],
   ]
 
   return (
     <article
       className={cn(
         "rounded-xl border bg-card p-4",
-        emphasis && "border-foreground/15 bg-[#fbfaf7]",
+        emphasis && "border-foreground/15 bg-muted/35",
       )}
     >
       <div className="flex items-start justify-between gap-3">
@@ -233,6 +249,8 @@ export function ReportPage() {
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const [requestOpen, setRequestOpen] = useState(false)
   const [prefill, setPrefill] = useState<RequestPrefill | null>(null)
+  const [exporting, setExporting] = useState(false)
+  const [exportError, setExportError] = useState<ApiError | null>(null)
 
   const departmentsQuery = useQuery(() => fetchDepartments(), [isAdmin], isAdmin)
   const departments = departmentsQuery.data ?? []
@@ -289,7 +307,7 @@ export function ReportPage() {
     {
       label: "应出勤",
       value: `${metrics.expected_days} 天`,
-      hint: "工作日 − 整日假",
+      hint: "工作日 − 已批请假",
     },
     {
       label: "完整出勤",
@@ -314,6 +332,31 @@ export function ReportPage() {
     },
   ]
 
+  async function handleExport() {
+    if (exporting) return
+    setExporting(true)
+    setExportError(null)
+    try {
+      const file = await exportMonthlyReport({
+        month,
+        departmentId: isAdmin && department !== "ALL" ? department : undefined,
+      })
+      const url = URL.createObjectURL(file.blob)
+      const link = document.createElement("a")
+      link.href = url
+      link.download = file.filename || `attendance-monthly-${month}.xlsx`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+      toast.success("已导出 Excel")
+    } catch (reason: unknown) {
+      setExportError(toApiError(reason))
+    } finally {
+      setExporting(false)
+    }
+  }
+
   function openRequest(nextPrefill?: RequestPrefill) {
     setPrefill(nextPrefill ?? null)
     setRequestOpen(true)
@@ -336,21 +379,49 @@ export function ReportPage() {
     <>
       <PageHeader
         title="月度报表"
-        description="按固定班次 09:00–18:00 计算。完整出勤率 =（正常 + 异常）÷（工作日 − 整日假），待审申请不计入。"
+        description="按固定班次 09:00–18:00 计算。完整出勤率 =（正常 + 异常）÷（工作日 − 已批请假），待审申请不计入。"
         actions={
           <>
             <MonthSwitcher month={month} onChange={setMonth} />
-            <Button
-              type="button"
-              variant="outline"
-              className="h-9 px-3 text-[12px]"
-              disabled={!hasData}
-              title="打印或另存为 PDF"
-              onClick={() => window.print()}
-            >
-              <Download className="size-3.5" aria-hidden="true" />
-              导出
-            </Button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-9 px-3 text-[12px] max-sm:h-10 max-sm:w-10 max-sm:px-0"
+                  disabled={!hasData}
+                  aria-label="打印或另存为 PDF"
+                  onClick={() => window.print()}
+                >
+                  <Printer className="size-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">打印 / PDF</span>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>打印或另存为 PDF</TooltipContent>
+            </Tooltip>
+            {isAdmin && (
+              <Button
+                type="button"
+                className="h-9 min-w-[104px] px-3 text-[12px] max-sm:h-10"
+                disabled={!hasData || exporting}
+                aria-busy={exporting || undefined}
+                onClick={() => {
+                  void handleExport()
+                }}
+              >
+                {exporting ? (
+                  <>
+                    <Spinner className="size-3.5" />
+                    正在生成…
+                  </>
+                ) : (
+                  <>
+                    <Download className="size-3.5" aria-hidden="true" />
+                    导出 Excel
+                  </>
+                )}
+              </Button>
+            )}
           </>
         }
       />
@@ -390,6 +461,66 @@ export function ReportPage() {
         </p>
       </div>
 
+      {exportError && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="mb-4 rounded-lg border border-status-absent/30 bg-status-absent-soft px-3.5 py-2.5 text-[12px] leading-5 text-status-absent"
+        >
+          <div className="flex items-start gap-2">
+            <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+            <div className="min-w-0 flex-1">
+              <p>
+                导出失败：
+                {exportError.requestId
+                  ? `${exportError.message}（请求编号 ${exportError.requestId}）`
+                  : exportError.message}
+              </p>
+              {exportError.code === "CALENDAR_INCOMPLETE" &&
+                exportError.missingDates.length > 0 && (
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <span>缺失日期：</span>
+                    {exportError.missingDates.map((date) => (
+                      <span
+                        key={date}
+                        className="rounded-md border border-status-absent/25 bg-card px-1.5 py-0.5 text-[12px] leading-4 tabular-nums"
+                      >
+                        {date}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 px-2 text-[12px] text-status-absent hover:bg-status-absent/10"
+                  disabled={exporting}
+                  onClick={() => {
+                    void handleExport()
+                  }}
+                >
+                  <RefreshCw className="size-3" aria-hidden="true" />
+                  重试导出
+                </Button>
+                {exportError.code === "CALENDAR_INCOMPLETE" && (
+                  <Link
+                    to="/base?tab=calendar"
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "sm" }),
+                      "h-7 px-2 text-[12px]",
+                    )}
+                  >
+                    去基础资料补齐日历
+                  </Link>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {reportQuery.error && report && (
         <InlineError error={reportQuery.error} onRetry={reportQuery.reload} className="mb-4" />
       )}
@@ -404,7 +535,7 @@ export function ReportPage() {
           actions={
             isAdmin && reportQuery.error.code === "CALENDAR_INCOMPLETE" ? (
               <Link
-                to="/base"
+                to="/base?tab=calendar"
                 className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-8 px-3 text-[12px]")}
               >
                 去基础资料补齐日历
@@ -435,7 +566,26 @@ export function ReportPage() {
         </Empty>
       ) : (
         <>
-          <MetricStrip items={metricItems} />
+          <MetricStrip
+            items={
+              isAdmin
+                ? metricItems
+                : [
+                    ...metricItems,
+                    {
+                      label: "加班（小时）",
+                      value: metrics.overtime_hours.toFixed(2),
+                      hint: "已批准且已核定",
+                    },
+                  ]
+            }
+          />
+
+          {!isAdmin && (
+            <p className="mt-2 px-1 text-[12px] leading-5 text-muted-foreground">
+              加班（小时）仅统计已批准且已核定的加班；待核实、待审批、已驳回、已撤回不计入。
+            </p>
+          )}
 
           {isAdmin ? (
             <>
@@ -472,7 +622,7 @@ export function ReportPage() {
                 </div>
 
                 <div className="hidden px-3 xl:block">
-                  <Table className="min-w-[820px] text-[12px]">
+                  <Table className="min-w-[920px] text-[12px]">
                     <TableHeader>
                       <TableRow className="hover:bg-transparent">
                         <TableHead className="h-10 pl-2 text-[12px] font-medium text-muted-foreground">
@@ -502,11 +652,14 @@ export function ReportPage() {
                         <TableHead className="h-10 pr-2 text-right text-[12px] font-medium text-muted-foreground">
                           迟到 / 早退
                         </TableHead>
+                        <TableHead className="h-10 pr-2 text-right text-[12px] font-medium text-muted-foreground">
+                          加班（小时）
+                        </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {report.rows.map((row) => (
-                        <TableRow key={row.employee_id} className="hover:bg-[#fbfaf7]">
+                        <TableRow key={row.employee_id} className="hover:bg-muted/35">
                           <TableCell className="py-3 pl-2">
                             <Link
                               to={`/calendar?employee=${row.employee_id}`}
@@ -546,6 +699,9 @@ export function ReportPage() {
                           <TableCell className="pr-2 text-right tabular-nums text-muted-foreground">
                             {row.late_days} / {row.early_days}
                           </TableCell>
+                          <TableCell className="pr-2 text-right tabular-nums">
+                            {row.overtime_hours.toFixed(2)}
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -578,6 +734,9 @@ export function ReportPage() {
                         <TableCell className="pr-2 text-right font-medium tabular-nums">
                           {report.totals.late_days} / {report.totals.early_days}
                         </TableCell>
+                        <TableCell className="pr-2 text-right font-medium tabular-nums">
+                          {report.totals.overtime_hours.toFixed(2)}
+                        </TableCell>
                       </TableRow>
                     </TableFooter>
                   </Table>
@@ -600,6 +759,10 @@ export function ReportPage() {
                     emphasis
                   />
                 </div>
+
+                <p className="border-t px-4 py-3 text-[12px] leading-5 text-muted-foreground sm:px-5">
+                  加班（小时）仅统计已批准且已核定的加班；待核实、待审批、已驳回、已撤回不计入。
+                </p>
               </section>
             </>
           ) : (
@@ -639,7 +802,7 @@ export function ReportPage() {
                         key={result.work_date}
                         type="button"
                         onClick={() => setSelectedDate(result.work_date)}
-                        className="grid w-full grid-cols-[82px_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3.5 text-left transition-colors duration-150 ease-out-strong hover:bg-[#fbfaf7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:scale-[0.998] sm:grid-cols-[112px_minmax(0,1fr)_auto] sm:px-5"
+                        className="grid w-full grid-cols-[82px_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3.5 text-left transition-[background-color,scale] duration-150 ease-out-strong hover:bg-muted/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:scale-[0.998] sm:grid-cols-[112px_minmax(0,1fr)_auto] sm:px-5"
                       >
                         <span className="text-[12px] font-medium leading-5 tabular-nums text-foreground">
                           {formatDateWithWeekday(result.work_date)}
@@ -675,7 +838,7 @@ export function ReportPage() {
                   <Breakdown metrics={metrics} className="mt-4" />
                 </section>
 
-                <div className="rounded-2xl border border-dashed bg-[#fbfaf7] p-4">
+                <div className="rounded-2xl border border-dashed bg-muted/35 p-4">
                   <p className="text-[12px] font-medium text-foreground/80">
                     统计口径
                   </p>

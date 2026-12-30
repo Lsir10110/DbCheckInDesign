@@ -4,7 +4,11 @@ import {
   formatTime,
   WEEKDAY_LABELS,
 } from "@/lib/date"
-import { DAY_STATUS_META, DAY_STATUS_ORDER } from "@/lib/status"
+import {
+  DAY_STATUS_META,
+  DAY_STATUS_ORDER,
+  leaveTypeLabel,
+} from "@/lib/status"
 import type { DayResult } from "@/lib/types"
 import { cn } from "cn"
 
@@ -79,7 +83,7 @@ function DayEvidence({ result }: { result: DayResult }) {
             ? `${formatTime(result.effective_in)}–${formatTime(result.effective_out)}`
             : `上班 ${formatTime(result.effective_in)} · 待下班`
           : pendingLeave
-            ? "整日假待审"
+            ? "请假待审"
             : "尚未打卡"}
       </p>
     )
@@ -89,12 +93,12 @@ function DayEvidence({ result }: { result: DayResult }) {
     const pendingLeave = result.pending_kinds.includes("LEAVE")
     if (result.leave_approved) {
       return (
-        <p className="text-[12px] leading-4 text-status-leave">整日假已批准</p>
+        <p className="text-[12px] leading-4 text-status-leave">请假已批准</p>
       )
     }
     if (pendingLeave) {
       return (
-        <p className="text-[12px] leading-4 text-status-abnormal">整日假待审</p>
+        <p className="text-[12px] leading-4 text-status-abnormal">请假待审</p>
       )
     }
   }
@@ -105,6 +109,9 @@ function DayEvidence({ result }: { result: DayResult }) {
 function describeCell(result: DayResult): string {
   const meta = DAY_STATUS_META[result.day_status]
   const segments = [formatDateWithWeekday(result.work_date), meta.label]
+  if (result.day_status === "LEAVE" && result.leave_type) {
+    segments.push(leaveTypeLabel(result.leave_type))
+  }
   if (result.effective_in) {
     segments.push(`上班 ${formatTime(result.effective_in)}`)
   }
@@ -248,7 +255,9 @@ export function AttendanceCalendar({
                         meta.text,
                       )}
                     >
-                      {meta.label}
+                      {result.day_status === "LEAVE" && result.leave_type
+                        ? leaveTypeLabel(result.leave_type)
+                        : meta.label}
                     </span>
                     {pending && (
                       <span

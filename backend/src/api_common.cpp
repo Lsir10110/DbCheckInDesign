@@ -89,7 +89,7 @@ std::string required_col(const std::optional<std::string>& v, const std::string&
 
 // ---------- 请求解析 ----------
 
-Json parse_json_object(const httplib::Request& req, const std::vector<std::string>& allowed_keys) {
+Json parse_json_object_raw(const httplib::Request& req) {
   if (req.body.empty()) {
     throw ApiError(400, "INVALID_FIELD", "请求体不能为空");
   }
@@ -102,6 +102,11 @@ Json parse_json_object(const httplib::Request& req, const std::vector<std::strin
   if (!body.is_object()) {
     throw ApiError(400, "INVALID_FIELD", "请求体必须为 JSON 对象");
   }
+  return body;
+}
+
+Json parse_json_object(const httplib::Request& req, const std::vector<std::string>& allowed_keys) {
+  Json body = parse_json_object_raw(req);
   ensure_allowed_fields(body, allowed_keys);
   return body;
 }
@@ -342,6 +347,7 @@ void Api::require_same_origin(const httplib::Request& req) const {
 SessionUser Api::load_session_user(DbConn& db, uint64_t account_id) {
   Statement st(db,
                "SELECT a.id, a.username, a.role, a.employee_id, a.enabled, "
+               "       a.must_change_password, "
                "       e.employee_no, e.name, e.department_id, d.name "
                "FROM account a "
                "LEFT JOIN employee e ON e.id = a.employee_id "
@@ -356,15 +362,30 @@ SessionUser Api::load_session_user(DbConn& db, uint64_t account_id) {
   u.username = required_col(row[1], "account.username");
   u.role = required_col(row[2], "account.role");
   u.enabled = required_col(row[4], "account.enabled") == "1";
+  u.must_change_password = required_col(row[5], "account.must_change_password") == "1";
   u.employee_id = opt_u64_value(row[3], "account.employee_id");
-  if (row[5].has_value()) u.employee_no = *row[5];
-  if (row[6].has_value()) u.name = *row[6];
-  u.department_id = opt_u64_value(row[7], "employee.department_id");
-  if (row[8].has_value()) u.department_name = *row[8];
+  if (row[6].has_value()) u.employee_no = *row[6];
+  if (row[7].has_value()) u.name = *row[7];
+  u.department_id = opt_u64_value(row[8], "employee.department_id");
+  if (row[9].has_value()) u.department_name = *row[9];
   return u;
 }
 
-AuthContext Api::authenticate(DbConn& db, const httplib::Request& req, bool require_csrf) {
+void Api::enforce_restricted_session(const httplib::Request& req) {
+  const std::string token = cookie_value(req, "attendance_session");
+  if (token.empty()) return;
+  auto session = sessions_.find(token, cfg_.session_idle_minutes);
+  if (!session || !session->restricted) return;
+  const std::string path = req.path;
+  const bool allowed =
+      (req.method == "GET" && path == "/api/v1/session") ||
+      (req.method == "DELETE" && path == "/api/v1/session") ||
+      (req.method == "POST" && path == "/api/v1/session/password");
+  if (!allowed) throw password_change_required();
+}
+
+AuthContext Api::authenticate(DbConn& db, const httplib::Request& req, bool require_csrf,
+                              bool allow_restricted) {
   const std::string token = cookie_value(req, "attendance_session");
   if (token.empty()) throw session_expired();
   auto session = sessions_.find(token, cfg_.session_idle_minutes);
@@ -374,6 +395,7 @@ AuthContext Api::authenticate(DbConn& db, const httplib::Request& req, bool requ
     sessions_.erase(session->token);
     throw session_expired();
   }
+  if (user.must_change_password && !allow_restricted) throw password_change_required();
   if (require_csrf) {
     const std::string csrf = req.get_header_value("X-CSRF-Token");
     if (!constant_time_equal(csrf, session->csrf)) {
@@ -470,10 +492,11 @@ std::optional<RosterRow> Api::find_roster_row(DbConn& db, uint64_t employee_id) 
   return out;
 }
 
-std::string request_record_select_sql() {
-  return "SELECT r.id, r.employee_id, e.employee_no, e.name, e.department_id, d.name, "
-         "       r.work_date, r.kind, r.proposed_time, r.reason, r.status, r.submitted_at, "
-         "       r.handled_by, "
+std::string request_record_rows_sql() {
+  return "SELECT COALESCE(r.group_id, r.id) AS logical_id, "
+         "       r.id, r.group_id, r.employee_id, e.employee_no, e.name, "
+         "       e.department_id, d.name, r.work_date, r.kind, r.leave_type, "
+         "       r.proposed_time, r.reason, r.status, r.submitted_at, r.handled_by, "
          "       CASE WHEN ha.id IS NULL THEN NULL "
          "            WHEN ha.role = 'ADMIN' THEN ha.username "
          "            ELSE e.name END AS handler_name, "
@@ -484,33 +507,58 @@ std::string request_record_select_sql() {
          "LEFT JOIN account ha ON ha.id = r.handled_by";
 }
 
-RequestRecord request_record_from_row(const std::vector<Result::Cell>& row) {
+RequestRecord aggregate_request_rows(const Result& rows) {
+  if (rows.empty()) throw data_inconsistent("申请聚合结果为空");
+  const uint64_t logical_id = require_u64_value(rows.rows[0][0], "request.logical_id");
   RequestRecord rec;
-  rec.id = require_u64_value(row[0], "attendance_request.id");
-  rec.employee_id = require_u64_value(row[1], "attendance_request.employee_id");
-  rec.employee_no = required_col(row[2], "employee.employee_no");
-  rec.employee_name = required_col(row[3], "employee.name");
-  rec.department_id = require_u64_value(row[4], "employee.department_id");
-  rec.department_name = required_col(row[5], "department.name");
-  rec.work_date = required_col(row[6], "attendance_request.work_date");
-  rec.kind = required_col(row[7], "attendance_request.kind");
-  if (row[8].has_value()) rec.proposed_time = *row[8];
-  rec.reason = required_col(row[9], "attendance_request.reason");
-  rec.status = required_col(row[10], "attendance_request.status");
-  rec.submitted_at = db_time_to_api(required_col(row[11], "attendance_request.submitted_at"));
-  rec.handled_by = opt_u64_value(row[12], "attendance_request.handled_by");
-  if (row[13].has_value()) rec.handler_name = *row[13];
-  if (row[14].has_value()) rec.handled_at = db_time_to_api(*row[14]);
-  if (row[15].has_value()) rec.review_comment = *row[15];
+  for (const auto& row : rows.rows) {
+    if (require_u64_value(row[0], "request.logical_id") != logical_id) {
+      throw data_inconsistent("申请聚合跨越多个逻辑申请");
+    }
+    const std::string work_date = required_col(row[8], "attendance_request.work_date");
+    rec.work_dates.push_back(work_date);
+    if (rec.days == 0) {
+      rec.id = logical_id;
+      rec.group_id = logical_id;
+      rec.employee_id = require_u64_value(row[3], "attendance_request.employee_id");
+      rec.employee_no = required_col(row[4], "employee.employee_no");
+      rec.employee_name = required_col(row[5], "employee.name");
+      rec.department_id = require_u64_value(row[6], "employee.department_id");
+      rec.department_name = required_col(row[7], "department.name");
+      rec.work_date = work_date;
+      rec.kind = required_col(row[9], "attendance_request.kind");
+      if (row[10].has_value()) rec.leave_type = *row[10];
+      if (row[11].has_value()) rec.proposed_time = *row[11];
+      rec.reason = required_col(row[12], "attendance_request.reason");
+      rec.status = required_col(row[13], "attendance_request.status");
+      rec.submitted_at = db_time_to_api(required_col(row[14], "attendance_request.submitted_at"));
+      rec.handled_by = opt_u64_value(row[15], "attendance_request.handled_by");
+      if (row[16].has_value()) rec.handler_name = *row[16];
+      if (row[17].has_value()) rec.handled_at = db_time_to_api(*row[17]);
+      if (row[18].has_value()) rec.review_comment = *row[18];
+    }
+    rec.end_date = work_date;
+    ++rec.days;
+  }
+  if (rec.kind == "LEAVE") {
+    std::sort(rec.work_dates.begin(), rec.work_dates.end());
+    rec.work_dates.erase(std::unique(rec.work_dates.begin(), rec.work_dates.end()),
+                         rec.work_dates.end());
+    rec.days = static_cast<int>(rec.work_dates.size());
+    rec.work_date = rec.work_dates.front();
+    rec.end_date = rec.work_dates.back();
+  }
   return rec;
 }
 
 std::optional<RequestRecord> Api::find_request_record(DbConn& db, uint64_t id) {
-  Statement st(db, request_record_select_sql() + " WHERE r.id = ?");
+  Statement st(db, request_record_rows_sql() +
+                       " WHERE COALESCE(r.group_id, r.id) = ? "
+                       " ORDER BY r.work_date ASC, r.id ASC");
   st.i64(0, static_cast<int64_t>(id));
   Result r = st.query();
   if (r.empty()) return std::nullopt;
-  return request_record_from_row(r.rows[0]);
+  return aggregate_request_rows(r);
 }
 
 RequestRecord Api::require_request_record(DbConn& db, uint64_t id) {
@@ -557,7 +605,7 @@ MonthSnapshot Api::load_snapshot(DbConn& db, const std::string& start,
   {
     std::string sql =
         "SELECT employee_id, work_date, is_leave, fix_in, fix_out, "
-        "       leave_request_id, in_request_id, out_request_id "
+        "       leave_request_id, in_request_id, out_request_id, leave_type "
         "FROM v_approved_day WHERE work_date >= ? AND work_date < ?";
     if (employee_id) sql += " AND employee_id = ?";
     sql += " ORDER BY employee_id, work_date";
@@ -569,6 +617,7 @@ MonthSnapshot Api::load_snapshot(DbConn& db, const std::string& start,
       const uint64_t emp = require_u64_value(row[0], "v_approved_day.employee_id");
       ApprovedCards a;
       a.is_leave = required_col(row[2], "v_approved_day.is_leave") == "1";
+      if (row[8].has_value()) a.leave_type = *row[8];
       if (row[3].has_value()) a.fix_in = *row[3];
       if (row[4].has_value()) a.fix_out = *row[4];
       a.leave_request_id = opt_u64_value(row[5], "v_approved_day.leave_request_id");

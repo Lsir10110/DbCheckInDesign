@@ -1,0 +1,6 @@
+$ bash -n acceptance/run_acceptance.sh
+OK
+$ python3 -m py_compile acceptance/api_acceptance.py acceptance/expansion_acceptance.py acceptance/db_expansion_check.py acceptance/xlsx_expect.py
+OK
+$ python3 acceptance/xlsx_expect.py --self-test
+xlsx_expect self-test PASS

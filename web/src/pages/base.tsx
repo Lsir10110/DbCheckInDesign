@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
+import { useSearchParams } from "react-router-dom"
 import {
   ArrowRight,
   Building2,
   CalendarDays,
+  Eye,
+  EyeOff,
+  KeyRound,
   Pencil,
   Plus,
   RotateCcw,
@@ -16,6 +20,7 @@ import { cn } from "cn"
 import { MetricStrip } from "@/components/metric-strip"
 import { MonthSwitcher } from "@/components/month-switcher"
 import { PageHeader } from "@/components/page-header"
+import { ResetPasswordDialog } from "@/components/reset-password-dialog"
 import {
   FormError,
   InlineError,
@@ -293,6 +298,7 @@ function EmployeeFormDialog({
   const [hireDate, setHireDate] = useState(employee?.hireDate ?? today)
   const [username, setUsername] = useState(employee?.username ?? "")
   const [password, setPassword] = useState("")
+  const [showPassword, setShowPassword] = useState(false)
   const [lastWorkDate, setLastWorkDate] = useState(employee?.lastWorkDate ?? "")
   const [enabled, setEnabled] = useState(employee?.enabled ?? true)
   const [errors, setErrors] = useState<EmployeeFieldErrors>({})
@@ -563,22 +569,42 @@ function EmployeeFormDialog({
 
                 <Field data-invalid={Boolean(errors.password)}>
                   <FieldLabel htmlFor="employee-password">初始密码</FieldLabel>
-                  <Input
-                    id="employee-password"
-                    type="password"
-                    value={password}
-                    onChange={(event) => {
-                      setPassword(event.target.value)
-                      clearError("password")
-                    }}
-                    placeholder="10–64 个字符"
-                    autoComplete="new-password"
-                    aria-invalid={Boolean(errors.password)}
-                    aria-describedby={errors.password ? "employee-password-error" : undefined}
-                    className="h-9 bg-card"
-                    maxLength={64}
-                    disabled={pending}
-                  />
+                  <div className="relative">
+                    <Input
+                      id="employee-password"
+                      type={showPassword ? "text" : "password"}
+                      value={password}
+                      onChange={(event) => {
+                        setPassword(event.target.value)
+                        clearError("password")
+                      }}
+                      placeholder="10–64 个字符"
+                      autoComplete="new-password"
+                      aria-invalid={Boolean(errors.password)}
+                      aria-describedby={errors.password ? "employee-password-error" : undefined}
+                      className="h-9 bg-card pr-10"
+                      maxLength={64}
+                      disabled={pending}
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      className="absolute top-1/2 right-1 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                      onClick={() => setShowPassword((visible) => !visible)}
+                      disabled={pending}
+                      aria-label={showPassword ? "隐藏密码" : "显示密码"}
+                      aria-pressed={showPassword}
+                      aria-controls="employee-password"
+                      title={showPassword ? "隐藏密码" : "显示密码"}
+                    >
+                      {showPassword ? (
+                        <EyeOff className="size-4" aria-hidden="true" />
+                      ) : (
+                        <Eye className="size-4" aria-hidden="true" />
+                      )}
+                    </Button>
+                  </div>
                   {errors.password && (
                     <FieldErrorText id="employee-password-error">{errors.password}</FieldErrorText>
                   )}
@@ -825,12 +851,22 @@ function CalendarDayDialog({
   )
 }
 
+function tabFromQuery(value: string | null): TabValue | null {
+  return value === "departments" || value === "employees" || value === "calendar"
+    ? value
+    : null
+}
+
 export function BaseDataPage() {
-  const [tab, setTab] = useState<TabValue>("departments")
+  const [searchParams, setSearchParams] = useSearchParams()
+  const tabParam = searchParams.get("tab")
+  const tabFromParam = tabFromQuery(tabParam)
+  const [tab, setTabRaw] = useState<TabValue>(tabFromParam ?? "departments")
   const [employeeDept, setEmployeeDept] = useState("ALL")
   const [search, setSearch] = useState("")
   const debouncedSearch = useDebouncedValue(search, 300)
   const [employeeDialog, setEmployeeDialog] = useState<EmployeeDialogState | null>(null)
+  const [resetTarget, setResetTarget] = useState<Employee | null>(null)
   const [calendarMonth, setCalendarMonthRaw] = useState(shanghaiMonth)
   const calendarMonthTouched = useRef(false)
   const setCalendarMonth = (next: string) => {
@@ -841,6 +877,23 @@ export function BaseDataPage() {
   const [initPending, setInitPending] = useState(false)
   const [initError, setInitError] = useState<ApiError | null>(null)
   const initPendingRef = useRef(false)
+
+  useEffect(() => {
+    if (tabFromParam && tabFromParam !== tab) setTabRaw(tabFromParam)
+  }, [tabFromParam, tab])
+
+  function setTab(value: TabValue) {
+    setTabRaw(value)
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (value === "departments") next.delete("tab")
+        else next.set("tab", value)
+        return next
+      },
+      { replace: true },
+    )
+  }
 
   const departmentsQuery = useQuery(() => fetchDepartments(), [])
   const allEmployeesQuery = useQuery(() => fetchEmployees({ page: 1, size: 100 }), [])
@@ -1281,18 +1334,30 @@ export function BaseDataPage() {
                             <EmployeeStatusCell employee={employee} />
                           </TableCell>
                           <TableCell className="pr-5 text-right">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              className="h-8 px-3 text-[12px]"
-                              onClick={() =>
-                                setEmployeeDialog({ mode: "edit", employee })
-                              }
-                            >
-                              <Pencil className="size-3.5" aria-hidden="true" />
-                              编辑
-                            </Button>
+                            <div className="flex items-center justify-end gap-1.5">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="h-8 px-3 text-[12px]"
+                                onClick={() =>
+                                  setEmployeeDialog({ mode: "edit", employee })
+                                }
+                              >
+                                <Pencil className="size-3.5" aria-hidden="true" />
+                                编辑
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="h-8 px-3 text-[12px]"
+                                onClick={() => setResetTarget(employee)}
+                              >
+                                <KeyRound className="size-3.5" aria-hidden="true" />
+                                重置密码
+                              </Button>
+                            </div>
                           </TableCell>
                         </TableRow>
                       ))}
@@ -1306,7 +1371,7 @@ export function BaseDataPage() {
                       key={employee.id}
                       className="rounded-xl border bg-card p-4"
                     >
-                      <div className="flex items-start justify-between gap-3">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
                           <p className="text-[13px] font-medium leading-5 text-foreground">
                             {employee.name}
@@ -1319,18 +1384,30 @@ export function BaseDataPage() {
                             {formatDate(employee.hireDate)}
                           </p>
                         </div>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="h-8 shrink-0 px-3 text-[12px]"
-                          onClick={() =>
-                            setEmployeeDialog({ mode: "edit", employee })
-                          }
-                        >
-                          <Pencil className="size-3.5" aria-hidden="true" />
-                          编辑
-                        </Button>
+                        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-8 px-3 text-[12px]"
+                            onClick={() =>
+                              setEmployeeDialog({ mode: "edit", employee })
+                            }
+                          >
+                            <Pencil className="size-3.5" aria-hidden="true" />
+                            编辑
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-8 px-3 text-[12px]"
+                            onClick={() => setResetTarget(employee)}
+                          >
+                            <KeyRound className="size-3.5" aria-hidden="true" />
+                            重置密码
+                          </Button>
+                        </div>
                       </div>
                       <div className="mt-3 border-t pt-3">
                         <EmployeeStatusCell employee={employee} />
@@ -1596,6 +1673,13 @@ export function BaseDataPage() {
           onSaved={calendarQuery.reload}
         />
       )}
+      <ResetPasswordDialog
+        open={resetTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setResetTarget(null)
+        }}
+        employee={resetTarget}
+      />
     </>
   )
 }

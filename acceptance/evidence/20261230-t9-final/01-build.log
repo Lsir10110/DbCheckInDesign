@@ -1,0 +1,26 @@
+make: Entering directory '/home/lsir/数据库课程设计/backend'
+rm -rf build
+make: Leaving directory '/home/lsir/数据库课程设计/backend'
+make: Entering directory '/home/lsir/数据库课程设计/backend'
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -pthread -MMD -MP -Isrc -Ithird_party -I/usr/include/mysql -c src/api_attendance.cpp -o build/api_attendance.o
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -pthread -MMD -MP -Isrc -Ithird_party -I/usr/include/mysql -c src/api_auth.cpp -o build/api_auth.o
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -pthread -MMD -MP -Isrc -Ithird_party -I/usr/include/mysql -c src/api_calendar.cpp -o build/api_calendar.o
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -pthread -MMD -MP -Isrc -Ithird_party -I/usr/include/mysql -c src/api_common.cpp -o build/api_common.o
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -pthread -MMD -MP -Isrc -Ithird_party -I/usr/include/mysql -c src/api_dashboard.cpp -o build/api_dashboard.o
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -pthread -MMD -MP -Isrc -Ithird_party -I/usr/include/mysql -c src/api_overtime.cpp -o build/api_overtime.o
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -pthread -MMD -MP -Isrc -Ithird_party -I/usr/include/mysql -c src/api_requests.cpp -o build/api_requests.o
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -pthread -MMD -MP -Isrc -Ithird_party -I/usr/include/mysql -c src/config.cpp -o build/config.o
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -pthread -MMD -MP -Isrc -Ithird_party -I/usr/include/mysql -c src/db.cpp -o build/db.o
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -pthread -MMD -MP -Isrc -Ithird_party -I/usr/include/mysql -c src/holidays.cpp -o build/holidays.o
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -pthread -MMD -MP -Isrc -Ithird_party -I/usr/include/mysql -c src/model.cpp -o build/model.o
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -pthread -MMD -MP -Isrc -Ithird_party -I/usr/include/mysql -c src/password.cpp -o build/password.o
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -pthread -MMD -MP -Isrc -Ithird_party -I/usr/include/mysql -c src/rules.cpp -o build/rules.o
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -pthread -MMD -MP -Isrc -Ithird_party -I/usr/include/mysql -c src/server.cpp -o build/server.o
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -pthread -MMD -MP -Isrc -Ithird_party -I/usr/include/mysql -c src/session.cpp -o build/session.o
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -pthread -MMD -MP -Isrc -Ithird_party -I/usr/include/mysql -c src/util.cpp -o build/util.o
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -pthread -MMD -MP -Isrc -Ithird_party -I/usr/include/mysql -c src/xlsx.cpp -o build/xlsx.o
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -pthread -MMD -MP -Isrc -Ithird_party -I/usr/include/mysql -c src/main.cpp -o build/main.o
+g++ -pthread build/api_attendance.o build/api_auth.o build/api_calendar.o build/api_common.o build/api_dashboard.o build/api_overtime.o build/api_requests.o build/config.o build/db.o build/holidays.o build/model.o build/password.o build/rules.o build/server.o build/session.o build/util.o build/xlsx.o build/main.o -o build/attendance-server -L/usr/lib/x86_64-linux-gnu -lmysqlclient -lcrypto /lib/x86_64-linux-gnu/libargon2.so.1
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -pthread -MMD -MP -Isrc -Ithird_party -I/usr/include/mysql -c tools/hash_password.cpp -o build/tools_hash_password.o
+g++ -pthread build/tools_hash_password.o build/password.o build/util.o -o build/hash_password -L/usr/lib/x86_64-linux-gnu -lmysqlclient -lcrypto /lib/x86_64-linux-gnu/libargon2.so.1
+make: Leaving directory '/home/lsir/数据库课程设计/backend'

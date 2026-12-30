@@ -130,15 +130,30 @@ void Api::handle_calendar_patch(const httplib::Request& req, httplib::Response& 
     }
 
     if (!is_workday) {
-      Statement qs(db,
-                   "SELECT COUNT(*) FROM attendance_request "
-                   "WHERE work_date = ? AND status IN ('PENDING', 'APPROVED')");
-      qs.str(0, date);
-      Result qr = qs.query();
-      uint64_t count = 0;
-      parse_u64(qr.rows.empty() ? "" : qr.rows[0][0].value_or(""), count);
-      if (count > 0) {
-        ApiError err = request_conflict("该日期存在待审或已批准申请，不能改为休息日", "date");
+      bool has_active = false;
+      {
+        Statement qs(db,
+                     "SELECT COUNT(*) FROM attendance_request "
+                     "WHERE work_date = ? AND status IN ('PENDING', 'APPROVED')");
+        qs.str(0, date);
+        Result qr = qs.query();
+        uint64_t count = 0;
+        parse_u64(qr.rows.empty() ? "" : qr.rows[0][0].value_or(""), count);
+        has_active = count > 0;
+      }
+      if (!has_active) {
+        Statement qo(db,
+                     "SELECT COUNT(*) FROM overtime_request "
+                     "WHERE work_date = ? AND status IN ('PENDING', 'APPROVED')");
+        qo.str(0, date);
+        Result qr = qo.query();
+        uint64_t count = 0;
+        parse_u64(qr.rows.empty() ? "" : qr.rows[0][0].value_or(""), count);
+        has_active = count > 0;
+      }
+      if (has_active) {
+        ApiError err =
+            request_conflict("该日期存在待审或已批准申请（含加班），不能改为休息日", "date");
         err.conflict_dates = std::vector<std::string>{date};
         throw err;
       }

@@ -37,7 +37,36 @@ struct Pagination {
   int offset() const { return (page - 1) * size; }
 };
 
+// 月报与 Excel 导出共用的统计结果（字段与 docs/04 月报一致）。
+struct ReportCounters {
+  uint64_t work_days = 0;
+  uint64_t leave_days = 0;
+  uint64_t normal_days = 0;
+  uint64_t abnormal_days = 0;
+  uint64_t missing_days = 0;
+  uint64_t absent_days = 0;
+  uint64_t late_days = 0;
+  uint64_t early_days = 0;
+  uint64_t late_minutes = 0;
+  uint64_t early_minutes = 0;
+};
+
+struct ReportRowData {
+  EmployeeInfo employee;
+  ReportCounters counters;
+  uint64_t overtime_minutes = 0;
+};
+
+struct MonthlyReportData {
+  std::string month;
+  std::optional<std::string> cutoff;
+  std::vector<ReportRowData> rows;
+  ReportCounters totals;
+  uint64_t total_overtime_minutes = 0;
+};
+
 // ---------- 请求解析与校验（api_common.cpp） ----------
+Json parse_json_object_raw(const httplib::Request& req);
 Json parse_json_object(const httplib::Request& req, const std::vector<std::string>& allowed_keys);
 void ensure_allowed_fields(const Json& body, const std::vector<std::string>& allowed_keys);
 Json parse_optional_empty_body(const httplib::Request& req);
@@ -55,8 +84,8 @@ uint64_t parse_id_value(const std::string& raw, const std::string& field);
 uint64_t require_id_field(const Json& body, const std::string& key);
 Pagination parse_pagination(const std::map<std::string, std::string>& q);
 bool is_duplicate_key(const DbError& e);
-std::string request_record_select_sql();
-RequestRecord request_record_from_row(const std::vector<Result::Cell>& row);
+std::string request_record_rows_sql();
+RequestRecord aggregate_request_rows(const Result& rows);
 
 std::string require_text(const Json& body, const std::string& key, std::size_t max_chars,
                          const std::string& label);
@@ -81,6 +110,7 @@ class Api {
     const std::string request_id = make_request_id();
     try {
       if (req.method != "GET" && req.method != "HEAD") require_same_origin(req);
+      enforce_restricted_session(req);
       fn(request_id);
     } catch (const ApiError& e) {
       send_error(res, e, request_id);
@@ -100,7 +130,9 @@ class Api {
 
   // ---------- 鉴权与同源 ----------
   void require_same_origin(const httplib::Request& req) const;
-  AuthContext authenticate(DbConn& db, const httplib::Request& req, bool require_csrf);
+  void enforce_restricted_session(const httplib::Request& req);
+  AuthContext authenticate(DbConn& db, const httplib::Request& req, bool require_csrf,
+                           bool allow_restricted = false);
   SessionUser load_session_user(DbConn& db, uint64_t account_id);
   void require_admin(const AuthContext& auth) const;
   void require_employee(const AuthContext& auth) const;
@@ -114,6 +146,8 @@ class Api {
   std::optional<RosterRow> find_roster_row(DbConn& db, uint64_t employee_id);
   std::optional<RequestRecord> find_request_record(DbConn& db, uint64_t id);
   RequestRecord require_request_record(DbConn& db, uint64_t id);
+  std::optional<OvertimeRecord> find_overtime_record(DbConn& db, uint64_t id);
+  OvertimeRecord require_overtime_record(DbConn& db, uint64_t id);
   MonthSnapshot load_snapshot(DbConn& db, const std::string& start,
                               const std::string& end_exclusive,
                               std::optional<uint64_t> employee_id, bool include_pending);
@@ -127,6 +161,7 @@ class Api {
   void handle_session_post(const httplib::Request& req, httplib::Response& res);
   void handle_session_get(const httplib::Request& req, httplib::Response& res);
   void handle_session_delete(const httplib::Request& req, httplib::Response& res);
+  void handle_session_password(const httplib::Request& req, httplib::Response& res);
 
   // ---------- 部门与职工 ----------
   void handle_departments_get(const httplib::Request& req, httplib::Response& res);
@@ -134,6 +169,7 @@ class Api {
   void handle_employees_get(const httplib::Request& req, httplib::Response& res);
   void handle_employees_post(const httplib::Request& req, httplib::Response& res);
   void handle_employee_patch(const httplib::Request& req, httplib::Response& res);
+  void handle_employee_password_reset(const httplib::Request& req, httplib::Response& res);
 
   // ---------- 日历与打卡 ----------
   void handle_calendar_get(const httplib::Request& req, httplib::Response& res);
@@ -145,6 +181,22 @@ class Api {
   void handle_attendance_month(const httplib::Request& req, httplib::Response& res);
   void handle_attendance_day(const httplib::Request& req, httplib::Response& res);
   void handle_report_monthly(const httplib::Request& req, httplib::Response& res);
+  void handle_report_export(const httplib::Request& req, httplib::Response& res);
+  MonthlyReportData compute_monthly_report(DbConn& db, const std::string& month,
+                                           const std::optional<uint64_t>& filter_department,
+                                           const std::optional<uint64_t>& filter_employee,
+                                           int64_t as_of);
+
+  // ---------- 加班 ----------
+  void handle_overtime_requests_post(const httplib::Request& req, httplib::Response& res);
+  void handle_overtime_requests_get(const httplib::Request& req, httplib::Response& res);
+  void handle_overtime_cancel(const httplib::Request& req, httplib::Response& res);
+  void handle_overtime_review(const httplib::Request& req, httplib::Response& res);
+
+  // ---------- 工作台 ----------
+  void handle_dashboard_summary(const httplib::Request& req, httplib::Response& res);
+  void handle_dashboard_trend(const httplib::Request& req, httplib::Response& res);
+  void handle_dashboard_abnormal(const httplib::Request& req, httplib::Response& res);
 
   // ---------- 申请 ----------
   void handle_requests_post(const httplib::Request& req, httplib::Response& res);

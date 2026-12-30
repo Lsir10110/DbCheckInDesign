@@ -1,0 +1,1455 @@
+{
+ "base": "http://127.0.0.1:18181",
+ "generated_at": "2026-12-30T04:03:15",
+ "total": 228,
+ "pass": 228,
+ "fail": 0,
+ "by_case": {
+  "A15": {
+   "pass": 51,
+   "fail": 0
+  },
+  "A16": {
+   "pass": 7,
+   "fail": 0
+  },
+  "A04": {
+   "pass": 17,
+   "fail": 0
+  },
+  "A10": {
+   "pass": 10,
+   "fail": 0
+  },
+  "A02": {
+   "pass": 14,
+   "fail": 0
+  },
+  "A05": {
+   "pass": 21,
+   "fail": 0
+  },
+  "A11": {
+   "pass": 6,
+   "fail": 0
+  },
+  "A06": {
+   "pass": 6,
+   "fail": 0
+  },
+  "A07": {
+   "pass": 4,
+   "fail": 0
+  },
+  "A08": {
+   "pass": 2,
+   "fail": 0
+  },
+  "A09": {
+   "pass": 8,
+   "fail": 0
+  },
+  "A03": {
+   "pass": 12,
+   "fail": 0
+  },
+  "A18": {
+   "pass": 12,
+   "fail": 0
+  },
+  "A12": {
+   "pass": 10,
+   "fail": 0
+  },
+  "A14": {
+   "pass": 5,
+   "fail": 0
+  },
+  "A13": {
+   "pass": 9,
+   "fail": 0
+  },
+  "A17": {
+   "pass": 7,
+   "fail": 0
+  },
+  "契约": {
+   "pass": 13,
+   "fail": 0
+  },
+  "A21": {
+   "pass": 14,
+   "fail": 0
+  }
+ },
+ "results": [
+  {
+   "case": "A15",
+   "name": "未登录 GET /session -> 401 SESSION_EXPIRED",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "登录缺少 Origin -> 403",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "错误口令 -> 401 INVALID_CREDENTIALS",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "停用账号登录 -> 401 INVALID_CREDENTIALS",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "管理员登录成功",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "Set-Cookie 属性 HttpOnly/SameSite=Lax/Path=/",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "e01 登录字段",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "GET /session 字段与登录一致",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "A15 待审 E01 行",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "A15 待审 E02 行",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "A15 待审 E03 行（零分母 null）",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "A16 月报不含 E04",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "A15 待审合计",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "A23 月报加班字段存在且基线为 0",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "A15 截止日 2026-06-12",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "职工自有月报仅本人一行",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "月历 30 天",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "月历 2026-06-07 = OUTSIDE",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "月历 2026-06-08 = NORMAL",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "月历 2026-06-09 = ABNORMAL",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "月历 2026-06-10 = MISSING",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "月历 2026-06-11 = LEAVE",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "月历 2026-06-12 = ABSENT",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "月历 2026-06-13 = REST",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "月历 2026-06-15 = FUTURE",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "月历 2026-06-30 = FUTURE",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "月历每天携带 leave_type，6/11 为 PERSONAL，其余为 null",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "6/9 迟到 5 早退 10",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "6/10 缺下班卡",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "6/12 缺勤可申请补卡",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "6/15 未来工作日仅可请假",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "6/8 正常双卡",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "日详情含申请历史（6/10，含扩展字段）",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "日详情原始卡字段",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "6/11 已批假详情（leave_type=PERSONAL）",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "管理员月历缺 employee_id -> 422",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "管理员月历不存在职工 -> 404",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "E03 6/15 入职前 OUTSIDE、6/15 起 FUTURE",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "管理员可查指定职工日详情",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "职工查他人月历 -> 403",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "职工查他人日详情 -> 403",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "职工查他人申请 -> 403",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "职工查他人月报 -> 403",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "职工按部门查月报 -> 403",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A16",
+   "name": "研发部筛选只有 E03（E02 未丢失）",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A16",
+   "name": "运营部筛选含 E01/E02",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A16",
+   "name": "单人筛选 E02",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "待审队列含基准申请 #1",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "批准申请 #1",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "重复审批 -> 409 ALREADY_HANDLED",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "6/10 批准后：原始 OUT 仍空、有效 OUT=18:01 来自 FIX 申请 1",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "数据库 punch 未新增 6/10 下班卡",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "批准后 E01 = 75%，N2 M0 A1",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A15",
+   "name": "批准后全体 = 33.33%（不平均个人百分比）",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A04",
+   "name": "日历接口 30 天无缺失",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A04",
+   "name": "种子日历 2026-06-19 端午节休息",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A04",
+   "name": "重复初始化 created=0 kept=30",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A04",
+   "name": "调整未来周日为工作日",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A04",
+   "name": "再次初始化保留人工调整",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A04",
+   "name": "人工调整已保留（6/14 工作日+说明）",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A04",
+   "name": "调整过去日期 -> 422",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A04",
+   "name": "调整缺少说明 -> 422 INVALID_FIELD",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A04",
+   "name": "把未来周日调回休息",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A04",
+   "name": "普通登录可读日历",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A04",
+   "name": "缺日历月历 -> 409 带缺失日期",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A04",
+   "name": "缺日历月报 -> 409 带缺失日期",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A04",
+   "name": "缺日历日详情 -> 409",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A04",
+   "name": "相邻完整日期仍可查",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A04",
+   "name": "日历接口列出 missing_dates",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A04",
+   "name": "初始化补齐 created=1 kept=29",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A04",
+   "name": "补齐后月报恢复可查（75%）",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A10",
+   "name": "今日可操作项含打卡与请假",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A10",
+   "name": "今日整日假提交成功（新请求体，完整逻辑记录）",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A10",
+   "name": "待审整日假阻止打卡",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A10",
+   "name": "同日已有待审申请再请假 -> 409",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A10",
+   "name": "撤回本人待审申请",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A10",
+   "name": "撤回后允许打卡 IN",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A10",
+   "name": "已有原始卡再请假 -> 409",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A10",
+   "name": "打卡传自选时间字段 -> 422 INVALID_FIELD",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A10",
+   "name": "同一秒打 OUT 违反严格先后 -> 422 INVALID_TIME_ORDER",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A10",
+   "name": "时钟前进后可打 OUT",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A02",
+   "name": "重复用户名建档 -> 409",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A02",
+   "name": "首次失败两表无残留",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A02",
+   "name": "合法重试建档成功",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A02",
+   "name": "重试后名册新增一条且字段完整",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A02",
+   "name": "重复工号 -> 409 DUPLICATE_EMPLOYEE_NO",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A02",
+   "name": "新建职工可登录且姓名原样保存（单引号）",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A02",
+   "name": "创建 E91 边界甲",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A02",
+   "name": "创建 E92 边界乙",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A02",
+   "name": "创建 E93 边界丙",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A02",
+   "name": "创建 E94 边界丁",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A02",
+   "name": "创建 E95 补卡测试",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A02",
+   "name": "创建 E96 双缺测试",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A02",
+   "name": "创建 E97 登记测试",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A02",
+   "name": "创建 E98 多次驳回测试",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A05",
+   "name": "登记未来最后在职日",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A05",
+   "name": "首版不允许改已登记离职日 -> 422",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A05",
+   "name": "创建 E99 供离职日早于入职日测试",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A05",
+   "name": "离职日早于入职日 -> 422",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A05",
+   "name": "E91 2026-06-15 = OUTSIDE",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A05",
+   "name": "E91 2026-06-16 = ABSENT",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A05",
+   "name": "E91 2026-06-19 = REST",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A05",
+   "name": "E91 2026-06-20 = REST",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A05",
+   "name": "E91 2026-06-23 = ABSENT",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A05",
+   "name": "E91 2026-06-24 = OUTSIDE",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A05",
+   "name": "E91 月报在职交集 5 个工作日（6/16-6/23，6/19 节假日休息）",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A05",
+   "name": "E92 提交未来整日假",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A05",
+   "name": "E92 未来整日假批准",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A05",
+   "name": "离职日早于已批假 -> 409 且提示冲突日期",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A05",
+   "name": "冲突时离职日未被修改",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A05",
+   "name": "E93 提交加班用于离职日冲突",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A05",
+   "name": "离职日早于待审加班 -> 409 且提示冲突日期",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A05",
+   "name": "加班冲突时离职日未被修改",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A05",
+   "name": "E93 撤回加班（清理）",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A05",
+   "name": "休息日打卡 -> 422 NOT_WORKDAY",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A05",
+   "name": "入职前打卡 -> 422 NOT_EMPLOYED",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A11",
+   "name": "E94 提交 6/17 未来整日假",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A11",
+   "name": "有待审假时改休 -> 409 REQUEST_CONFLICT",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A11",
+   "name": "跨日后待审假当天暂记缺勤",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A11",
+   "name": "跨日批准已结束日的待审假",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A11",
+   "name": "批准后 6/17 = LEAVE",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A11",
+   "name": "批准后月报 D 减 1、A 减 1、L 增 1",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A06",
+   "name": "A06 09:00:00 IN",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A06",
+   "name": "A06 18:00:00 OUT，当日 0/0",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A06",
+   "name": "A06 6/15 次日 NORMAL 0/0",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A06",
+   "name": "A06 09:00:01 IN",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A06",
+   "name": "A06 17:59:59 OUT，迟到早退各 1 分",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A06",
+   "name": "A06 6/18 = ABNORMAL 1/1",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A07",
+   "name": "A07 先打 OUT 成功",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A07",
+   "name": "A07 OUT 后 IN 被拒（409）",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A07",
+   "name": "A07 伪造时间字段 -> 422",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A07",
+   "name": "A07 次日 6/23 缺上班卡",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A08",
+   "name": "A08 并发重复打卡仅一条成功",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A08",
+   "name": "A08 日详情仅一条 IN 且时间一致",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A09",
+   "name": "A09 6/29 23:59:59 无卡 = TODAY",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A09",
+   "name": "A09 当天不计入月报（截止 6/28，6/19 节假日不算工作日）",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A09",
+   "name": "A09 次日 00:00 6/29 = ABSENT",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A09",
+   "name": "A09 月底切月后 6/29 记缺勤、6 月不漏不重（截止 6/30，W=16，6/19 节假日不算）",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A09",
+   "name": "A09 7 月缺日历月历 -> 409 CALENDAR_INCOMPLETE",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A09",
+   "name": "7 月缺日历月报 -> 409 且返回整月缺失日期",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A09",
+   "name": "初始化 2026-07 日历 created=31 kept=0",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A09",
+   "name": "日历补齐后未来月月报：cutoff 为空、全员 0 且比率为 null",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A03",
+   "name": "职工调用审批 -> 403",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A03",
+   "name": "准备他人待审申请（E92 6/24）",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A03",
+   "name": "撤回他人申请 -> 404 且不泄露存在性",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A03",
+   "name": "他人申请未被撤回",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A03",
+   "name": "管理员禁用 E90 账号",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A03",
+   "name": "禁用后旧会话 GET /session -> 401 SESSION_EXPIRED",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A03",
+   "name": "禁用后登录 -> 401 INVALID_CREDENTIALS",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A03",
+   "name": "禁用后旧 Cookie 仍被拒",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A03",
+   "name": "禁用不改变历史应到/月报",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A03",
+   "name": "重新启用账号",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A03",
+   "name": "重新启用不恢复旧会话",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A03",
+   "name": "重新启用后重新登录成功",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A18",
+   "name": "退出成功 data=null 且清 Cookie",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A18",
+   "name": "退出后重用旧 Cookie -> 401",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A18",
+   "name": "缺少 CSRF 标识提交 -> 403",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A18",
+   "name": "错误 CSRF 标识 -> 403",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A18",
+   "name": "含尖括号/引号的理由提交成功",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A18",
+   "name": "理由按原义保存并返回",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A12",
+   "name": "E95 6/18 缺勤可申请补卡",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A12",
+   "name": "提交 FIX_IN 6/18 09:00",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A12",
+   "name": "同日同向重复提交 -> 409",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A12",
+   "name": "无意见驳回 -> 422",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A12",
+   "name": "带意见驳回成功",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A12",
+   "name": "旧申请仍可查",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A12",
+   "name": "驳回后可按规则重提",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A12",
+   "name": "日详情保留各次申请（2 条）且待审阻止再申请同向",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A12",
+   "name": "E95 在 6/22 打上班卡",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A12",
+   "name": "已有原始卡方向不能补卡 -> 409",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A14",
+   "name": "A14 并发审批/撤回只有一个成功",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A14",
+   "name": "A14 终态唯一且只有一个处理人",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A14",
+   "name": "准备回滚测试申请",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A14",
+   "name": "事务内失败返回 500（不半生效）",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A14",
+   "name": "失败后申请仍 PENDING 且无处理信息",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A13",
+   "name": "A13 双缺分别提交 FIX_IN 10:00 / FIX_OUT 09:00",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A13",
+   "name": "A13 先批 FIX_IN",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A13",
+   "name": "A13 再批 FIX_OUT 因时间顺序失败 409",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A13",
+   "name": "A13 失败的 FIX_OUT 仍待审",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A13",
+   "name": "A13 有效 IN 保留，仍缺 OUT",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A13",
+   "name": "A13 驳回冲突申请",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A13",
+   "name": "A13 改 11:00 重提 FIX_OUT",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A13",
+   "name": "A13 批准 11:00 补下班卡",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A13",
+   "name": "A13 最终 6/17 = ABNORMAL（迟到 60、早退 420）",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A17",
+   "name": "A17 6/24 打原始 IN 09:00",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A17",
+   "name": "A17 6/24 FIX_OUT 18:00:00 驳回",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A17",
+   "name": "A17 6/24 FIX_OUT 18:05:00 驳回",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A17",
+   "name": "A17 6/24 FIX_OUT 18:10:00 批准",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A17",
+   "name": "A17 日详情保留 3 次申请，终态计数一次",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A17",
+   "name": "A17 E98 月报守恒，6/24 只计一次（6/19 节假日不计）",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A17",
+   "name": "全体每行与合计满足守恒式",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "契约",
+   "name": "分页 size 上限 100 -> 422",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "契约",
+   "name": "分页 page 从 1 起 -> 422",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "契约",
+   "name": "人员分页形状",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "契约",
+   "name": "申请列表默认分页 20 且字段完整",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "契约",
+   "name": "申请列表 size=1 生效",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "契约",
+   "name": "未知查询参数 -> 422",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "契约",
+   "name": "未知请求字段 -> 422",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "契约",
+   "name": "新增部门",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "契约",
+   "name": "部门重名 -> 409",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "契约",
+   "name": "部门列表为数组且含新增",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "契约",
+   "name": "非法 month -> 422",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "契约",
+   "name": "非法 date -> 422",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "契约",
+   "name": "非法 department_id -> 422",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A16",
+   "name": "初始化 2026-08 日历（供整月假）",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A16",
+   "name": "创建 E77（2026-06-08 入职，用于整月假）",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A16",
+   "name": "E77 整月 21 个工作日全部批准整日假",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A16",
+   "name": "全月已批假：D=0 -> complete_rate 为 null",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A18",
+   "name": "服务日志不含敏感值/正文：Admin@12345",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A18",
+   "name": "服务日志不含敏感值/正文：Emp@123456",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A18",
+   "name": "服务日志不含敏感值/正文：Test@123456",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A18",
+   "name": "服务日志不含敏感值/正文：X-CSRF-Token",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A18",
+   "name": "服务日志不含敏感值/正文：attendance_session",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A18",
+   "name": "服务日志不含敏感值/正文：测试 <b>标签</b>",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A21",
+   "name": "A21 初始化 2027-01 created=31 kept=0",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A21",
+   "name": "A21 2027-01-01..03 元旦休息且 note 为 NULL",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A21",
+   "name": "A21 2027-01-31（周日）春节调休上班且 note 为 NULL",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A21",
+   "name": "A21 2027-01-04 普通周一工作、01-30 周六休息",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A21",
+   "name": "A21 初始化 2026-10 created=31 kept=0",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A21",
+   "name": "A21 2026-10-01..07 国庆休息且 note 为 NULL",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A21",
+   "name": "A21 2026-10-10（周六）国庆调休上班且 note 为 NULL",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A21",
+   "name": "A21 2026-10-08 周四工作、10-11 周日休息",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A21",
+   "name": "A21 人工调整 2026-10-08 为休息（带说明）",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A21",
+   "name": "A21 重复初始化 2026-10 created=0 kept=31",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A21",
+   "name": "A21 人工调整未被覆盖（10-08 休息+说明；10-10 调休上班仍保留；自动行 note 为 NULL）",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A21",
+   "name": "A21 初始化无数据年份 2099-01 created=31 kept=0",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A21",
+   "name": "A21 2099-01 回退周末规则（01-01 周四工作、01-03 周六与 01-04 周日休息、01-05 周一工作），note 为 NULL",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "case": "A21",
+   "name": "A21 2099 年节假日数据缺失已记录警告日志",
+   "pass": true,
+   "detail": ""
+  }
+ ]
+}

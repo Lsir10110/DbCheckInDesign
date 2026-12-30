@@ -390,7 +390,7 @@ export function EmployeeTodayPage() {
                     }
                   >
                     <CalendarMinus className="size-3.5" aria-hidden="true" />
-                    申请整日假
+                    申请请假
                   </Button>
                 )}
                 {canPunchOut && (
@@ -510,7 +510,7 @@ export function EmployeeTodayPage() {
                   {
                     label: "应出勤",
                     value: `${row?.expected_days ?? 0} 天`,
-                    hint: "工作日 − 整日假",
+                    hint: "工作日 − 已批请假",
                     tone: "text-foreground",
                   },
                   {
@@ -572,7 +572,7 @@ export function EmployeeTodayPage() {
                   key={result.work_date}
                   type="button"
                   onClick={() => setSelectedDate(result.work_date)}
-                  className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-150 ease-out-strong hover:bg-[#faf8f3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:scale-[0.995]"
+                  className="flex w-full items-center gap-3 px-4 py-3 text-left transition-[background-color,scale] duration-150 ease-out-strong hover:bg-[#faf8f3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:scale-[0.995]"
                 >
                   <span className="w-[70px] shrink-0 text-[12px] font-medium leading-5 tabular-nums">
                     {formatDate(result.work_date)}
@@ -602,7 +602,7 @@ export function EmployeeTodayPage() {
               怎么读这份月历
             </p>
             <p className="mt-1.5 text-[12px] leading-5 text-muted-foreground">
-              待审申请不会改变当天结果；整日假获批后，该日按“请假”计算，不再要求打卡。
+              待审申请不会改变当天结果；请假获批后，该日按请假计算，不再要求打卡。
             </p>
           </div>
         </aside>

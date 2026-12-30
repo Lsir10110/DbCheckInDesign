@@ -11,14 +11,18 @@ export interface QueryState<T> {
 
 /**
  * 读取接口的统一 hook：
- * - 依赖变化时清空旧数据再请求，避免把上一个月的数据当作本月展示；
+ * - 依赖变化时默认清空旧数据再请求，避免把上一个月的数据当作本月展示；
+ * - 传入 keepPreviousData 时，依赖变化期间保留旧数据（配合加载标记使用），
+ *   但新依赖的请求失败会清空旧数据，避免把上一筛选条件的结果当成本次结果；
  * - 同一依赖下 reload 失败时保留旧数据并给出 error（请求失败不清零已有指标）。
  */
 export function useQuery<T>(
   loader: () => Promise<ApiResult<T>>,
   deps: unknown[],
   enabled = true,
+  options?: { keepPreviousData?: boolean },
 ): QueryState<T> {
+  const keepPreviousData = options?.keepPreviousData ?? false
   const [data, setData] = useState<T | null>(null)
   const [asOf, setAsOf] = useState<string | null>(null)
   const [loading, setLoading] = useState<boolean>(enabled)
@@ -41,10 +45,14 @@ export function useQuery<T>(
       return
     }
     const my = ++seq.current
+    let keyChanged = false
     if (prevKey.current !== key) {
       prevKey.current = key
-      setData(null)
-      setAsOf(null)
+      keyChanged = true
+      if (!keepPreviousData) {
+        setData(null)
+        setAsOf(null)
+      }
     }
     setError(null)
     setLoading(true)
@@ -59,10 +67,14 @@ export function useQuery<T>(
       })
       .catch((reason: unknown) => {
         if (my !== seq.current) return
+        if (keyChanged && keepPreviousData) {
+          setData(null)
+          setAsOf(null)
+        }
         setLoading(false)
         setError(toApiError(reason))
       })
-  }, [key, tick, enabled])
+  }, [key, tick, enabled, keepPreviousData])
 
   const reload = useCallback(() => setTick((value) => value + 1), [])
 

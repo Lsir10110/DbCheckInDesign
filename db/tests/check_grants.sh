@@ -51,9 +51,11 @@ if ! id_out=$("${MYSQL[@]}" -e "SELECT CURRENT_USER()" 2>&1); then
 fi
 echo "PASS  connect: ${id_out}"
 
-expect_ok "读取六表与两视图" "SELECT (SELECT COUNT(*) FROM department) + (SELECT COUNT(*) FROM employee) + (SELECT COUNT(*) FROM account) + (SELECT COUNT(*) FROM work_calendar) + (SELECT COUNT(*) FROM punch) + (SELECT COUNT(*) FROM attendance_request) + (SELECT COUNT(*) FROM v_raw_day) + (SELECT COUNT(*) FROM v_approved_day)"
+expect_ok "读取七表与两视图" "SELECT (SELECT COUNT(*) FROM department) + (SELECT COUNT(*) FROM employee) + (SELECT COUNT(*) FROM account) + (SELECT COUNT(*) FROM work_calendar) + (SELECT COUNT(*) FROM punch) + (SELECT COUNT(*) FROM attendance_request) + (SELECT COUNT(*) FROM overtime_request) + (SELECT COUNT(*) FROM v_raw_day) + (SELECT COUNT(*) FROM v_approved_day)"
 expect_ok "INSERT punch" "INSERT INTO punch(employee_id,work_date,direction,punched_at) VALUES (2,'2026-06-12','IN','2026-06-12 09:00:00')"
 expect_ok "UPDATE attendance_request" "UPDATE attendance_request SET status='REJECTED', handled_by=1, handled_at='2026-06-11 09:30:00', comment='测试驳回' WHERE id=1"
+expect_ok "INSERT overtime_request" "INSERT INTO overtime_request(employee_id,work_date,start_time,end_time,reason,submitted_at) VALUES (2,'2026-06-12','18:00:00','19:00:00','测试加班','2026-06-11 10:00:00')"
+expect_ok "UPDATE overtime_request" "UPDATE overtime_request SET status='REJECTED', handled_by=1, handled_at='2026-06-11 11:00:00', comment='测试驳回' WHERE employee_id=2 AND work_date='2026-06-12'"
 expect_ok "INSERT+UPDATE department" "INSERT INTO department(name) VALUES ('测试部门'); UPDATE department SET name='测试部门2' WHERE id=LAST_INSERT_ID()"
 expect_ok "INSERT+UPDATE employee" "INSERT INTO employee(employee_no,name,department_id,hire_date) VALUES ('E99','测试',1,'2026-01-01'); UPDATE employee SET last_work_date='2026-01-31' WHERE employee_no='E99'"
 expect_ok "UPDATE work_calendar" "INSERT INTO work_calendar(work_date,is_workday,note) VALUES ('2026-07-01',1,'调休'); UPDATE work_calendar SET note='调休上班' WHERE work_date='2026-07-01'"
@@ -62,6 +64,7 @@ expect_ok "INSERT account" "INSERT INTO employee(id,employee_no,name,department_
 expect_denied "UPDATE punch" "UPDATE punch SET punched_at='2026-06-08 09:01:00' WHERE id=1"
 expect_denied "DELETE punch" "DELETE FROM punch WHERE id=1"
 expect_denied "DELETE attendance_request" "DELETE FROM attendance_request WHERE id=1"
+expect_denied "DELETE overtime_request" "DELETE FROM overtime_request WHERE id=1"
 expect_denied "DELETE employee" "DELETE FROM employee WHERE id=4"
 expect_denied "ALTER TABLE punch" "ALTER TABLE punch ADD COLUMN probe INT"
 expect_denied "DROP TABLE punch" "DROP TABLE punch"

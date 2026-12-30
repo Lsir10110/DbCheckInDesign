@@ -1,0 +1,11 @@
+mysqld 已启动：127.0.0.1:3317（socket /tmp/att-acceptance-mysql/run/mysqld.sock）
+== 警告：DROP DATABASE attendance（--reset）
+== 00 建库与数据库账号
+== 01 表、CHECK/唯一/外键、索引
+== 02 视图
+== 03 att_app 最小授权
+== 基础数据：初始管理员
+== 演示数据：2026-06 基准月（docs/06）+ E04
+== 演示数据：当前自然月日历（供现场打卡，只补缺）
+完成：数据库 attendance 已初始化（demo=1），连接 127.0.0.1:3317。
+自检：bash db/tests/check_constraints.sh；MYSQL_PWD=... mysql -h127.0.0.1 -P3317 -uatt_admin -D attendance < db/tests/verify_seed.sql

@@ -15,7 +15,7 @@ import { FormError, LoadingBlock } from "@/components/query-state"
 import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { homePathForRole, useSession } from "@/lib/session"
+import { landingPath, useSession } from "@/lib/session"
 import { ApiError, toApiError } from "@/lib/api"
 
 export function LoginPage() {
@@ -36,7 +36,7 @@ export function LoginPage() {
   }
 
   if (session) {
-    return <Navigate to={homePathForRole(session.role)} replace />
+    return <Navigate to={landingPath(session)} replace />
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -69,8 +69,12 @@ export function LoginPage() {
     setError(null)
     try {
       const next = await login(trimmedUsername, password)
-      toast.success(`已登录：${next.name ?? next.username}`)
-      navigate(homePathForRole(next.role), { replace: true })
+      toast.success(
+        next.mustChangePassword
+          ? `已登录：${next.name ?? next.username}，请先修改临时密码`
+          : `已登录：${next.name ?? next.username}`,
+      )
+      navigate(landingPath(next), { replace: true })
     } catch (reason: unknown) {
       const apiError = toApiError(reason)
       setError(
@@ -127,7 +131,7 @@ export function LoginPage() {
                 记成清楚的账。
               </h2>
               <p className="mt-4 max-w-[34ch] text-[13px] leading-6 text-muted-foreground">
-                固定班次 09:00–18:00。整日假、补卡与审批沿同一条时间线留痕。
+                固定班次 09:00–18:00。请假（事假、病假、年假）、补卡、加班与审批沿同一条时间线留痕。
               </p>
 
               <div className="relative mt-8 border-y border-foreground/15 py-4">
@@ -145,7 +149,7 @@ export function LoginPage() {
                   </li>
                   <li className="flex items-start gap-2">
                     <CircleDashed className="mt-0.5 size-3.5 shrink-0 text-status-abnormal" aria-hidden="true" />
-                    完整出勤率 =（正常 + 异常）÷（工作日 − 整日假）。
+                    完整出勤率 =（正常 + 异常）÷（工作日 − 已批请假）。
                   </li>
                 </ul>
               </div>
@@ -243,7 +247,7 @@ export function LoginPage() {
             <div className="mt-6 flex items-start gap-2.5 text-[12px] leading-5 text-muted-foreground">
               <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
               <p>
-                职工登录后进入今日与月历；管理员登录后进入审批队列。退出登录或停用账号后，旧会话立即失效。
+                职工登录后进入今日与月历；管理员登录后进入工作台。使用临时密码登录时须先修改密码；退出登录或停用账号后，旧会话立即失效。
               </p>
             </div>
 

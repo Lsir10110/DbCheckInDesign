@@ -8,6 +8,7 @@
 --   * 2026-01-01 至 2026-12-31 每个自然日一行日历，按内置 2026 节假日数据初始化
 --     （docs/02 R1；法定休假与调休补班优先，其余周一至周五工作），共 248 个工作日。
 --   * 每人每个工作日默认上下班双卡（时间 08:45–09:14 / 17:45–18:14 轮换，产生迟到/早退）；
+--   * 不插入加班申请（overtime_request 为空）；已批假均为 PERSONAL 单日假（group_id=id）。
 --     按 (employee_id*13 + dayofyear) % 97 的取值，约 1/97 为已批整日假（无卡），
 --     另约 1/97 为缺下班卡并有一条已批 FIX_OUT。
 --   * 不插入 PENDING 申请；不用于演示登录。
@@ -90,15 +91,17 @@ CROSS JOIN `work_calendar` c
 WHERE c.`is_workday` = 1
   AND ((e.`id` * 13 + DAYOFYEAR(c.`work_date`)) % 97) NOT IN (0, 1);
 
--- 已批申请：h=0 为整日假；h=1 为缺下班卡的已批补卡（在次日提交并审批）
+-- 已批申请：h=0 为整日假；h=1 为缺下班卡的已批补卡（在次日提交并审批）。
+-- 2026-12-29 P0：LEAVE 行 leave_type='PERSONAL'；补卡行 leave_type/group_id 为 NULL。
+-- 全部为单日假，插入后把 group_id 回填为自身 id（与契约“单日假 group_id=id”一致）。
 INSERT INTO `attendance_request`
   (`employee_id`, `work_date`, `kind`, `proposed_time`, `reason`, `status`,
-   `submitted_at`, `handled_by`, `handled_at`, `comment`)
+   `submitted_at`, `handled_by`, `handled_at`, `comment`, `leave_type`, `group_id`)
 SELECT e.`id`, c.`work_date`, 'LEAVE', NULL, '性能测试：整日假', 'APPROVED',
        TIMESTAMP(DATE_SUB(c.`work_date`, INTERVAL 2 DAY), '10:00:00'),
        1,
        TIMESTAMP(DATE_SUB(c.`work_date`, INTERVAL 1 DAY), '09:00:00'),
-       '性能测试：准假'
+       '性能测试：准假', 'PERSONAL', NULL
 FROM `employee` e
 CROSS JOIN `work_calendar` c
 WHERE c.`is_workday` = 1
@@ -108,8 +111,12 @@ SELECT e.`id`, c.`work_date`, 'FIX_OUT', '18:05:00', '性能测试：补下班�
        TIMESTAMP(DATE_ADD(c.`work_date`, INTERVAL 1 DAY), '08:40:00'),
        1,
        TIMESTAMP(DATE_ADD(c.`work_date`, INTERVAL 1 DAY), '09:00:00'),
-       '性能测试：同意'
+       '性能测试：同意', NULL, NULL
 FROM `employee` e
 CROSS JOIN `work_calendar` c
 WHERE c.`is_workday` = 1
   AND ((e.`id` * 13 + DAYOFYEAR(c.`work_date`)) % 97) = 1;
+
+UPDATE `attendance_request`
+   SET `group_id` = `id`
+ WHERE `kind` = 'LEAVE' AND `group_id` IS NULL;

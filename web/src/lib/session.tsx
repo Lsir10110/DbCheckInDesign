@@ -14,6 +14,7 @@ import {
   login as apiLogin,
   logout as apiLogout,
   setCsrfToken,
+  setPasswordChangeRequiredHandler,
   setUnauthorizedHandler,
 } from "./api"
 import type { AuthSession, Role } from "./types"
@@ -33,6 +34,8 @@ interface SessionContextValue {
   employee: SessionProfile | null
   login: (username: string, password: string) => Promise<AuthSession>
   logout: () => Promise<void>
+  /** 仅在本地清除会话（改密成功后服务端已撤销会话，无需再调 DELETE）。 */
+  clearSession: () => void
 }
 
 const SessionContext = createContext<SessionContextValue | null>(null)
@@ -73,6 +76,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => setUnauthorizedHandler(null)
   }, [])
 
+  useEffect(() => {
+    setPasswordChangeRequiredHandler(() => {
+      const current = sessionRef.current
+      if (!current || current.mustChangePassword) return
+      const next: AuthSession = { ...current, mustChangePassword: true }
+      sessionRef.current = next
+      setSession(next)
+      toast.error("请先修改临时密码")
+    })
+    return () => setPasswordChangeRequiredHandler(null)
+  }, [])
+
   const login = useCallback(async (username: string, password: string) => {
     const next = await apiLogin(username, password)
     sessionRef.current = next
@@ -80,15 +95,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return next
   }, [])
 
+  const clearSession = useCallback(() => {
+    sessionRef.current = null
+    setCsrfToken(null)
+    setSession(null)
+  }, [])
+
   const logout = useCallback(async () => {
     try {
       await apiLogout()
     } finally {
-      sessionRef.current = null
-      setCsrfToken(null)
-      setSession(null)
+      clearSession()
     }
-  }, [])
+  }, [clearSession])
 
   const employee = useMemo<SessionProfile | null>(() => {
     if (!session || session.role !== "EMPLOYEE" || !session.employeeId) return null
@@ -102,8 +121,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [session])
 
   const value = useMemo<SessionContextValue>(
-    () => ({ session, loading, employee, login, logout }),
-    [session, loading, employee, login, logout],
+    () => ({ session, loading, employee, login, logout, clearSession }),
+    [session, loading, employee, login, logout, clearSession],
   )
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
@@ -116,5 +135,11 @@ export function useSession(): SessionContextValue {
 }
 
 export function homePathForRole(role: Role): string {
-  return role === "ADMIN" ? "/approvals" : "/today"
+  return role === "ADMIN" ? "/dashboard" : "/today"
+}
+
+/** 登录/回跳的落地路径：受限会话一律先进改密页。 */
+export function landingPath(session: AuthSession): string {
+  if (session.mustChangePassword) return "/change-password"
+  return homePathForRole(session.role)
 }

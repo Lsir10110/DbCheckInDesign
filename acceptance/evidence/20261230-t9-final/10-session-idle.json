@@ -1,0 +1,40 @@
+{
+ "base": "http://127.0.0.1:18183",
+ "idle_minutes_tested": 1,
+ "waited_sec": 65,
+ "total": 6,
+ "pass": 6,
+ "fail": 0,
+ "results": [
+  {
+   "name": "登录成功",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "闲置前 GET /session = 200",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "闲置 65 秒后 GET /session -> 401 SESSION_EXPIRED",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "闲置后业务接口同样 401",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "闲置后重新登录 = 200",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "新会话 GET /session = 200",
+   "pass": true,
+   "detail": ""
+  }
+ ]
+}

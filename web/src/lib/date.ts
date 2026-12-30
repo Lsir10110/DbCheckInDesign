@@ -61,6 +61,36 @@ export function formatDateWithWeekday(date: string): string {
   return `${formatDate(date)} · ${weekdayName(date)}`
 }
 
+/** 起止日期展示：单日带星期，多日为“M月D日–M月D日”。 */
+export function formatDateRange(start: string, end: string): string {
+  if (!start) return "—"
+  if (!end || end === start) return formatDateWithWeekday(start)
+  return `${formatDate(start)}–${formatDate(end)}`
+}
+
+/** 折线图横轴短日期，例如 6/12。 */
+export function formatShortDate(date: string): string {
+  const { month, day } = parseDateParts(date)
+  return `${month}/${day}`
+}
+
+/** 日期加减自然日（YYYY-MM-DD，按 UTC 计算，避免浏览器时区导致跨日偏移）。 */
+export function addDays(date: string, delta: number): string {
+  const { year, month, day } = parseDateParts(date)
+  const value = new Date(Date.UTC(year, month - 1, day + delta))
+  return `${value.getUTCFullYear()}-${pad2(value.getUTCMonth() + 1)}-${pad2(value.getUTCDate())}`
+}
+
+/** 起止日期含首尾的自然日天数；任一侧为空或格式异常时返回 0。 */
+export function inclusiveDays(start: string, end: string): number {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end)) return 0
+  const startParts = parseDateParts(start)
+  const endParts = parseDateParts(end)
+  const startUtc = Date.UTC(startParts.year, startParts.month - 1, startParts.day)
+  const endUtc = Date.UTC(endParts.year, endParts.month - 1, endParts.day)
+  return Math.round((endUtc - startUtc) / 86_400_000) + 1
+}
+
 export function formatMonth(month: string): string {
   const [year, monthNumber] = month.split("-").map(Number)
   return `${year}年${monthNumber}月`

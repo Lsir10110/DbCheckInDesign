@@ -1,0 +1,78 @@
+
+=== 主库 attendance：扩展后数据层 ===
+[PASS] DB-main D01 基础表 7 张
+[PASS] DB-main D02 视图 2 个
+[PASS] DB-main D03 overtime_request 12 列
+[PASS] DB-main D04 overtime_request 4 个命名 CHECK
+[PASS] DB-main D05 overtime_request 4 个命名索引
+[PASS] DB-main D06 uq_overtime_active = (employee_id,active_date) 唯一
+[PASS] DB-main D07 active_date 为 STORED 生成列
+[PASS] DB-main D08 overtime_request 3 个外键
+[PASS] DB-main D09 attendance_request 新增 2 个可空列
+[PASS] DB-main D10 leave_type = varchar(8)/可空/utf8mb4_0900_bin
+[PASS] DB-main D11 group_id = bigint unsigned/可空
+[PASS] DB-main D12 idx_request_group 存在
+[PASS] DB-main D13 ck_request_leave_type 为 CHECK
+[PASS] DB-main D14 account 两列 NOT NULL DEFAULT 0
+[PASS] DB-main D15 account 两列为 tinyint unsigned
+[PASS] DB-main D16 account 两个命名 CHECK
+[PASS] DB-main D17 v_approved_day 9 列且 leave_type 为末列
+[PASS] DB-main D18 v_raw_day 4 列不变
+[PASS] DB-main D19 所有 LEAVE 行 leave_type/group_id 非空
+[PASS] DB-main D20 所有 FIX 行 leave_type/group_id 为 NULL
+[PASS] DB-main D21 account 两标志取值仅 0/1
+[PASS] DB-main D22 演示库 seed：12 月 10 条申请 / 4 条加班 / 102 条打卡
+[PASS] DB-main D23 加班 seed 状态与 active_date
+[PASS] DB-main D24 请假 seed 假种与组
+[PASS] DB-main D25 多日假组大小（9201 组 3 行，其余单日 1 行）
+[PASS] DB-main D26 多日假 group_id = 组内最小 id（仅 9201 组非自身）
+[PASS] DB-main D27 v_approved_day 假种映射（PERSONAL:2、SICK:1）
+
+--- DB 约束负向验证（事务内回滚） ---
+[PASS] DB-main D29 加班起止相等被 ck_overtime_time_range 拒绝
+[PASS] DB-main D30 PENDING 带处理人被 ck_overtime_handling 拒绝
+[PASS] DB-main D31 REJECTED 缺意见被 ck_overtime_handling 拒绝
+[PASS] DB-main D32 APPROVED 处理早于提交被 ck_overtime_handling 拒绝
+[PASS] DB-main D33 同员工同日重复待审/已批被 uq_overtime_active 拒绝
+[PASS] DB-main D34 加班理由空白被 ck_overtime_reason 拒绝
+[PASS] DB-main D35 加班状态非法被 CHECK 拒绝（ck_overtime_status/ck_overtime_handling）
+[PASS] DB-main D36 加班日期不在工作日历被 fk_overtime_work_calendar 拒绝
+[PASS] DB-main D37 请假缺 leave_type 被 ck_request_leave_type 拒绝
+[PASS] DB-main D38 请假假种非法被 ck_request_leave_type 拒绝
+[PASS] DB-main D39 补卡带 leave_type 被 ck_request_leave_type 拒绝
+[PASS] DB-main D40 account 标志只能 0/1（UPDATE 2 被拒）
+
+--- DB 约定正向验证（事务内回滚） ---
+[PASS] DB-main D41 DB 不强制 LEAVE.group_id 非空（无 NOT NULL CHECK）
+[PASS] DB-main D42 被驳回加班不占位：E03 12/22 可重提 PENDING
+[PASS] DB-main D43 att_app 对 overtime_request 仅 SELECT/INSERT/UPDATE
+[PASS] DB-main D44 att_app 对 overtime_request 无 DELETE
+
+=== 迁移演练（临时库 attendance_mig_qa） ===
+[PASS] DB-migration M01 root socket 可连接
+[PASS] DB-migration M01 创建临时迁移库
+[PASS] DB-migration M02 装载 旧结构 6 表
+[PASS] DB-migration M02 装载 旧视图（8 列）
+[PASS] DB-migration M02 装载 基础管理员
+[PASS] DB-migration M02 装载 旧 2026-06 演示数据
+[PASS] DB-migration M02 装载 旧 2026-12 演示数据
+[PASS] DB-migration M03 首次迁移：rc=0 且 CORE CHECKS PASS
+[PASS] DB-migration M03 首次迁移：无 CORE FAIL 汇总
+[PASS] DB-migration M04 迁移后申请 9 行（4 假 + 5 补卡）
+[PASS] DB-migration M05 历史 4 条 LEAVE 回填 PERSONAL 且 group_id=id
+[PASS] DB-migration M06 历史 5 条 FIX 两列保持 NULL
+[PASS] DB-migration M07 account 标志全 0
+[PASS] DB-migration M08 overtime_request 建表成功且为空
+[PASS] DB-migration M09 迁移后 7 张基础表 / 2 个视图
+[PASS] DB-migration M10 迁移后 v_approved_day 历史假种统一回填 PERSONAL（3 条已批假）
+[PASS] DB-migration M11 迁移后 attendance_request 新列/索引/CHECK 就位
+[PASS] DB-migration M03 重复迁移（幂等）：rc=0 且 CORE CHECKS PASS
+[PASS] DB-migration M03 重复迁移（幂等）：无 CORE FAIL 汇总
+[PASS] DB-migration M12 重复迁移后数据不变（9/4/5）
+[PASS] DB-migration M13 重复迁移后历史假种保持 PERSONAL（4）且不重复加 CHECK
+[PASS] DB-migration M14 重复迁移后 overtime_request 仍为空、account 标志仍 0
+[SKIP] DB-migration 已删除临时迁移库 attendance_mig_qa
+
+=== 汇总 ===
+total=65 passed=65 failed=0
+evidence: /home/lsir/数据库课程设计/acceptance/evidence/20261230-t9-final/08c-db-expansion.json

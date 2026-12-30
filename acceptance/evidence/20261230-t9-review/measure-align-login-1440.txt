@@ -1,0 +1,1 @@
+align 1440x900: 0 findings over 38 elements, 32 related pairs

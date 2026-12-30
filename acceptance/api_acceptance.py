@@ -152,9 +152,9 @@ check("Set-Cookie 属性 HttpOnly/SameSite=Lax/Path=/", all(x in sc for x in ["a
 e01 = Client("e01")
 st, js, _ = e01.login("e01", "Emp@123456")
 d = js.get("data", {}) if isinstance(js, dict) else {}
-check("e01 登录字段", st == 200 and d.get("role") == "EMPLOYEE" and d.get("username") == "e01" and d.get("employee_no") == "E01" and d.get("name") == "林青" and d.get("department_id") == "1" and d.get("department_name") == "运营部" and d.get("employee_id") == "1" and d.get("csrf_token"), (st, js))
+check("e01 登录字段", st == 200 and d.get("role") == "EMPLOYEE" and d.get("username") == "e01" and d.get("employee_no") == "E01" and d.get("name") == "林青" and d.get("department_id") == "1" and d.get("department_name") == "运营部" and d.get("employee_id") == "1" and d.get("csrf_token") and d.get("must_change_password") is False, (st, js))
 st, js, _ = e01.request("GET", "/session")
-check("GET /session 字段与登录一致", st == 200 and js["data"].get("name") == "林青" and js["data"].get("employee_no") == "E01" and js["data"].get("department_name") == "运营部", js)
+check("GET /session 字段与登录一致", st == 200 and js["data"].get("name") == "林青" and js["data"].get("employee_no") == "E01" and js["data"].get("department_name") == "运营部" and js["data"].get("must_change_password") is False, js)
 
 st, js, _ = admin.request("GET", "/reports/monthly?month=2026-06")
 rep = js.get("data", {}) if isinstance(js, dict) else {}
@@ -168,6 +168,7 @@ check("A15 待审 E03 行（零分母 null）", (e03r.get("work_days"), e03r.get
 check("A16 月报不含 E04", "E04" not in rows, list(rows))
 tot = rep.get("totals", {})
 check("A15 待审合计", (tot.get("work_days"), tot.get("leave_days"), tot.get("normal_days"), tot.get("abnormal_days"), tot.get("missing_days"), tot.get("absent_days"), tot.get("expected_days"), tot.get("complete_days"), tot.get("complete_rate")) == (10, 1, 1, 1, 1, 6, 9, 2, 22.22), tot)
+check("A23 月报加班字段存在且基线为 0", all(("overtime_minutes" in x and "overtime_hours" in x) for x in rep.get("rows", [])) and all(x.get("overtime_minutes") == 0 and x.get("overtime_hours") == 0 for x in rep.get("rows", [])) and tot.get("overtime_minutes") == 0 and tot.get("overtime_hours") == 0, rep)
 check("A15 截止日 2026-06-12", rep.get("cutoff_date") == "2026-06-12" and rep.get("month") == "2026-06", (rep.get("cutoff_date"), rep.get("month")))
 
 st, js, _ = e01.request("GET", "/reports/monthly?month=2026-06")
@@ -184,6 +185,11 @@ expect = {
 }
 for day, status in expect.items():
     check(f"月历 {day} = {status}", days.get(day, {}).get("day_status") == status, days.get(day))
+check("月历每天携带 leave_type，6/11 为 PERSONAL，其余为 null",
+      all("leave_type" in x for x in m.get("days", []))
+      and days.get("2026-06-11", {}).get("leave_type") == "PERSONAL"
+      and all(x.get("leave_type") is None for x in m.get("days", []) if x["work_date"] != "2026-06-11"),
+      {k: v.get("leave_type") for k, v in days.items() if v.get("leave_type") is not None})
 d9 = days.get("2026-06-09", {})
 check("6/9 迟到 5 早退 10", d9.get("late_minutes") == 5 and d9.get("early_minutes") == 10 and d9.get("day_status") == "ABNORMAL", d9)
 d10 = days.get("2026-06-10", {})
@@ -198,11 +204,11 @@ check("6/8 正常双卡", d8.get("day_status") == "NORMAL" and d8.get("in_source
 st, js, _ = e01.request("GET", "/attendance/day?date=2026-06-10")
 dd = js.get("data", {}) if isinstance(js, dict) else {}
 reqs = dd.get("requests", [])
-check("日详情含申请历史（6/10）", st == 200 and len(reqs) == 1 and reqs[0]["id"] == "1" and reqs[0]["kind"] == "FIX_OUT" and reqs[0]["status"] == "PENDING" and reqs[0]["proposed_time"] == "18:01:00", reqs)
+check("日详情含申请历史（6/10，含扩展字段）", st == 200 and len(reqs) == 1 and reqs[0]["id"] == "1" and reqs[0]["kind"] == "FIX_OUT" and reqs[0]["status"] == "PENDING" and reqs[0]["proposed_time"] == "18:01:00" and reqs[0].get("group_id") == "1" and reqs[0].get("end_date") == "2026-06-10" and reqs[0].get("work_dates") == ["2026-06-10"] and reqs[0].get("days") == 1 and reqs[0].get("leave_type") is None, reqs)
 check("日详情原始卡字段", dd.get("raw_in") == "08:55:00" and dd.get("effective_in") == "08:55:00" and dd.get("in_source") == "RAW" and dd.get("effective_out") is None, dd)
 st, js, _ = e01.request("GET", "/attendance/day?date=2026-06-11")
 dd = js.get("data", {})
-check("6/11 已批假详情", st == 200 and dd.get("day_status") == "LEAVE" and dd.get("leave_approved") is True and dd.get("leave_request_id") == "2" and dd.get("allowed_actions") == [], dd)
+check("6/11 已批假详情（leave_type=PERSONAL）", st == 200 and dd.get("day_status") == "LEAVE" and dd.get("leave_approved") is True and dd.get("leave_request_id") == "2" and dd.get("allowed_actions") == [] and dd.get("leave_type") == "PERSONAL" and [x.get("leave_type") for x in dd.get("requests", [])] == ["PERSONAL"], dd)
 
 st, js, _ = admin.request("GET", "/attendance/month?month=2026-06")
 check("管理员月历缺 employee_id -> 422", st == 422 and js.get("code") == "INVALID_FIELD" and js.get("field") == "employee_id", (st, js))
@@ -309,18 +315,22 @@ e02 = login_ok("e02", "e02", "Emp@123456")
 st, js, _ = e02.request("GET", "/attendance/day?date=2026-06-16")
 d16 = js.get("data", {})
 check("今日可操作项含打卡与请假", st == 200 and d16.get("day_status") == "TODAY" and sorted(d16.get("allowed_actions", [])) == ["APPLY_LEAVE", "PUNCH_IN", "PUNCH_OUT"], d16.get("allowed_actions"))
-st, js, _ = e02.request("POST", "/requests", {"work_date": "2026-06-16", "kind": "LEAVE", "reason": "今天有事"}, csrf=e02.csrf)
+st, js, _ = e02.request("POST", "/requests", {"kind": "LEAVE", "leave_type": "PERSONAL", "start_date": "2026-06-16", "end_date": "2026-06-16", "reason": "今天有事"}, csrf=e02.csrf)
 leave_id = js.get("data", {}).get("id") if isinstance(js, dict) else None
-check("今日整日假提交成功", st == 201 and js["data"].get("status") == "PENDING" and leave_id, (st, js))
+lr = js.get("data", {}) if isinstance(js, dict) else {}
+check("今日整日假提交成功（新请求体，完整逻辑记录）", st == 201 and lr.get("status") == "PENDING" and leave_id
+      and lr.get("group_id") == leave_id and lr.get("work_date") == "2026-06-16" and lr.get("end_date") == "2026-06-16"
+      and lr.get("work_dates") == ["2026-06-16"] and lr.get("days") == 1 and lr.get("leave_type") == "PERSONAL"
+      and lr.get("proposed_time") is None, (st, js))
 st, js, _ = e02.request("POST", "/punches", {"direction": "IN"}, csrf=e02.csrf)
 check("待审整日假阻止打卡", st == 409 and js.get("code") == "REQUEST_CONFLICT", (st, js))
-st, js, _ = e02.request("POST", "/requests", {"work_date": "2026-06-16", "kind": "LEAVE", "reason": "重复申请"}, csrf=e02.csrf)
-check("同日已有待审申请再请假 -> 409", st == 409 and js.get("code") == "REQUEST_CONFLICT", (st, js))
+st, js, _ = e02.request("POST", "/requests", {"kind": "LEAVE", "leave_type": "PERSONAL", "start_date": "2026-06-16", "end_date": "2026-06-16", "reason": "重复申请"}, csrf=e02.csrf)
+check("同日已有待审申请再请假 -> 409", st == 409 and js.get("code") == "REQUEST_CONFLICT" and "2026-06-16" in (js.get("conflict_dates") or []), (st, js))
 st, js, _ = e02.request("POST", f"/requests/{leave_id}/cancel", {}, csrf=e02.csrf)
 check("撤回本人待审申请", st == 200 and js["data"].get("status") == "CANCELLED" and js["data"].get("handled_by") is not None and js["data"].get("handler_name") == "周宁", (st, js))
 st, js, _ = e02.request("POST", "/punches", {"direction": "IN"}, csrf=e02.csrf)
 check("撤回后允许打卡 IN", st == 201 and js["data"].get("direction") == "IN" and js["data"].get("punched_at") == "2026-06-16T10:00:00+08:00" and js["data"]["day"].get("day_status") == "TODAY", (st, js))
-st, js, _ = e02.request("POST", "/requests", {"work_date": "2026-06-16", "kind": "LEAVE", "reason": "已有卡再请假"}, csrf=e02.csrf)
+st, js, _ = e02.request("POST", "/requests", {"kind": "LEAVE", "leave_type": "PERSONAL", "start_date": "2026-06-16", "end_date": "2026-06-16", "reason": "已有卡再请假"}, csrf=e02.csrf)
 check("已有原始卡再请假 -> 409", st == 409 and js.get("code") == "REQUEST_CONFLICT", (st, js))
 st, js, _ = e02.request("POST", "/punches", {"direction": "IN", "punched_at": "2026-06-16T09:00:00+08:00"}, csrf=e02.csrf)
 check("打卡传自选时间字段 -> 422 INVALID_FIELD", st == 422 and js.get("code") == "INVALID_FIELD", (st, js))
@@ -383,7 +393,7 @@ check("E91 月报在职交集 5 个工作日（6/16-6/23，6/19 节假日休息�
 # 已批假之后不能把离职日设在假之前
 clock("2026-06-13T10:00:00+08:00")
 e92 = login_ok("e92", "e92", "Emp@123456")
-st, js, _ = e92.request("POST", "/requests", {"work_date": "2026-06-23", "kind": "LEAVE", "reason": "提前请假"}, csrf=e92.csrf)
+st, js, _ = e92.request("POST", "/requests", {"kind": "LEAVE", "leave_type": "PERSONAL", "start_date": "2026-06-23", "end_date": "2026-06-23", "reason": "提前请假"}, csrf=e92.csrf)
 lid = js["data"]["id"] if st == 201 else None
 check("E92 提交未来整日假", st == 201, (st, js))
 st, js, _ = admin.request("POST", f"/requests/{lid}/review", {"decision": "APPROVED", "comment": "同意"}, csrf=admin.csrf)
@@ -392,6 +402,25 @@ st, js, _ = admin.request("PATCH", f"/employees/{ids['E92']}", {"last_work_date"
 check("离职日早于已批假 -> 409 且提示冲突日期", st == 409 and js.get("code") == "REQUEST_CONFLICT" and "2026-06-23" in (js.get("conflict_dates") or []), (st, js))
 st, js, _ = admin.request("GET", f"/employees?keyword=E92")
 check("冲突时离职日未被修改", js["data"]["items"][0].get("last_work_date") is None, js["data"]["items"][0])
+
+# 待审/已批加班同样参与最后在职日冲突（A05/A23 联动）
+# 加班日期不得晚于今天（R7），本段改用当天 6/23 的时钟，段末恢复 6/13
+clock("2026-06-23T10:00:00+08:00")
+e93 = login_ok("e93", "e93", "Emp@123456")
+st, js, _ = e93.request("POST", "/overtime-requests", {"work_date": "2026-06-23", "start_time": "18:30:00", "end_time": "20:00:00", "reason": "离职登记冲突测试"}, csrf=e93.csrf)
+ot_id = js.get("data", {}).get("id") if isinstance(js, dict) else None
+check("E93 提交加班用于离职日冲突", st == 201 and ot_id is not None, (st, js))
+# 加班日期不得晚于提交时今天（R7），最后在职日不得早于今天（R1）：正常时间流下两者不可能冲突；
+# 这里用测试时钟回拨到 6/13 后登记 6/22 离职日（>= 今天），6/23 的已存在待审加班晚于离职日，验证防御性规则。
+clock("2026-06-13T10:00:00+08:00")
+st, js, _ = admin.request("PATCH", f"/employees/{ids['E93']}", {"last_work_date": "2026-06-22"}, csrf=admin.csrf)
+check("离职日早于待审加班 -> 409 且提示冲突日期", st == 409 and js.get("code") == "REQUEST_CONFLICT" and "2026-06-23" in (js.get("conflict_dates") or []), (st, js))
+st, js, _ = admin.request("GET", f"/employees?keyword=E93")
+check("加班冲突时离职日未被修改", js["data"]["items"][0].get("last_work_date") is None, js["data"]["items"][0])
+# 撤回需满足 handled_at >= submitted_at（ck_overtime_handling），恢复 6/23 时钟后再撤回；随后恢复 6/13 继续下一段
+clock("2026-06-23T10:00:00+08:00")
+st, js, _ = e93.request("POST", f"/overtime-requests/{ot_id}/cancel", {}, csrf=e93.csrf)
+check("E93 撤回加班（清理）", st == 200 and js.get("data", {}).get("status") == "CANCELLED", (st, js))
 
 clock("2026-06-13T10:00:00+08:00")
 st, js, _ = e02.request("POST", "/punches", {"direction": "IN"}, csrf=e02.csrf)
@@ -404,7 +433,7 @@ CURRENT_CASE = "A11"
 print("\n=== T8 A11 未来假与改休/跨日批准 ===")
 clock("2026-06-13T10:00:00+08:00")
 e94 = login_ok("e94", "e94", "Emp@123456")
-st, js, _ = e94.request("POST", "/requests", {"work_date": "2026-06-17", "kind": "LEAVE", "reason": "提前申请 6/17 假"}, csrf=e94.csrf)
+st, js, _ = e94.request("POST", "/requests", {"kind": "LEAVE", "leave_type": "PERSONAL", "start_date": "2026-06-17", "end_date": "2026-06-17", "reason": "提前申请 6/17 假"}, csrf=e94.csrf)
 lid = js["data"]["id"] if st == 201 else None
 check("E94 提交 6/17 未来整日假", st == 201 and lid, (st, js))
 st, js, _ = admin.request("PATCH", "/calendar/2026-06-17", {"is_workday": False, "note": "调休"}, csrf=admin.csrf)
@@ -510,7 +539,7 @@ check("职工调用审批 -> 403", st == 403 and js.get("code") == "FORBIDDEN", 
 st, js, _ = admin.request("GET", f"/reports/monthly?month=2026-06&employee_id={ids['E90']}")
 before_e90 = js["data"]["rows"][0]
 # 他人待审申请：E92 申请 6/24 假（待审）
-st, js, _ = e92.request("POST", "/requests", {"work_date": "2026-06-24", "kind": "LEAVE", "reason": "测试跨人撤回"}, csrf=e92.csrf)
+st, js, _ = e92.request("POST", "/requests", {"kind": "LEAVE", "leave_type": "PERSONAL", "start_date": "2026-06-24", "end_date": "2026-06-24", "reason": "测试跨人撤回"}, csrf=e92.csrf)
 other_req = js["data"]["id"] if st == 201 else None
 check("准备他人待审申请（E92 6/24）", st == 201, (st, js))
 st, js, _ = e01.request("POST", f"/requests/{other_req}/cancel", {}, csrf=e01.csrf)
@@ -555,7 +584,7 @@ check("错误 CSRF 标识 -> 403", st == 403, (st, js))
 clock("2026-06-23T10:00:00+08:00")
 e90b = login_ok("e90-again", "e90", "Test@123456")
 reason = "测试 <b>标签</b> & \"引号\" '单引号'"
-st, js, _ = e90b.request("POST", "/requests", {"work_date": "2026-06-25", "kind": "LEAVE", "reason": reason}, csrf=e90b.csrf)
+st, js, _ = e90b.request("POST", "/requests", {"kind": "LEAVE", "leave_type": "PERSONAL", "start_date": "2026-06-25", "end_date": "2026-06-25", "reason": reason}, csrf=e90b.csrf)
 rid = js["data"]["id"] if st == 201 else None
 check("含尖括号/引号的理由提交成功", st == 201, (st, js))
 st, js, _ = e90b.request("GET", "/requests?month=2026-06")
@@ -694,13 +723,13 @@ d = js.get("data", {})
 check("人员分页形状", st == 200 and d.get("page") == 2 and d.get("size") == 2 and len(d.get("items", [])) == 2 and isinstance(d.get("total"), int), d)
 st, js, _ = admin.request("GET", "/requests")
 d = js.get("data", {})
-req_fields = ["id", "employee_id", "employee_no", "employee_name", "department_id", "department_name", "work_date", "kind", "proposed_time", "reason", "status", "submitted_at", "handled_by", "handler_name", "handled_at", "review_comment"]
+req_fields = ["id", "group_id", "employee_id", "employee_no", "employee_name", "department_id", "department_name", "work_date", "end_date", "work_dates", "days", "kind", "leave_type", "proposed_time", "reason", "status", "submitted_at", "handled_by", "handler_name", "handled_at", "review_comment"]
 check("申请列表默认分页 20 且字段完整", st == 200 and d.get("page") == 1 and d.get("size") == 20 and len(d.get("items", [])) <= 20 and all(k in d["items"][0] for k in req_fields), d)
 st, js, _ = admin.request("GET", "/requests?size=1")
 check("申请列表 size=1 生效", st == 200 and len(js["data"].get("items", [])) == 1 and js["data"].get("size") == 1, js.get("data"))
 st, js, _ = admin.request("GET", "/reports/monthly?month=2026-06&foo=bar")
 check("未知查询参数 -> 422", st == 422 and js.get("code") == "INVALID_FIELD" and js.get("field") == "foo", (st, js))
-st, js, _ = e02.request("POST", "/requests", {"work_date": "2026-06-26", "kind": "LEAVE", "reason": "未知字段测试", "extra": 1}, csrf=e02.csrf)
+st, js, _ = e02.request("POST", "/requests", {"kind": "LEAVE", "leave_type": "PERSONAL", "start_date": "2026-06-26", "end_date": "2026-06-26", "reason": "未知字段测试", "extra": 1}, csrf=e02.csrf)
 check("未知请求字段 -> 422", st == 422 and js.get("code") == "INVALID_FIELD" and js.get("field") == "extra", (st, js))
 st, js, _ = admin.request("POST", "/departments", {"name": "验收测试部"}, csrf=admin.csrf)
 dep_id = js.get("data", {}).get("id") if isinstance(js, dict) else None
@@ -729,7 +758,7 @@ weekdays = [datetime.date(2026, 8, day).isoformat() for day in range(1, 32) if d
 all_ok = True
 detail = ""
 for wd in weekdays:
-    st, js, _ = e77.request("POST", "/requests", {"work_date": wd, "kind": "LEAVE", "reason": "整月已批假测试"}, csrf=e77.csrf)
+    st, js, _ = e77.request("POST", "/requests", {"kind": "LEAVE", "leave_type": "PERSONAL", "start_date": wd, "end_date": wd, "reason": "整月已批假测试"}, csrf=e77.csrf)
     if st != 201:
         all_ok = False; detail = f"{wd} submit {st} {js}"; break
     rid = js["data"]["id"]

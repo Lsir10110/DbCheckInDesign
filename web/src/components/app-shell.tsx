@@ -6,12 +6,15 @@ import {
   CalendarDays,
   ClipboardList,
   Inbox,
+  KeyRound,
+  LayoutDashboard,
   LogOut,
   type LucideIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 import { Brand } from "@/components/brand"
+import { ChangePasswordDialog } from "@/components/change-password-dialog"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -22,7 +25,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { fetchRequests } from "@/lib/api"
+import { fetchOvertimeRequests, fetchRequests } from "@/lib/api"
 import { useSession } from "@/lib/session"
 import { useQuery, useRequestsChanged } from "@/lib/use-api"
 
@@ -39,6 +42,7 @@ export function AppShell() {
   const navigate = useNavigate()
   const location = useLocation()
   const [loggingOut, setLoggingOut] = useState(false)
+  const [passwordOpen, setPasswordOpen] = useState(false)
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -50,7 +54,13 @@ export function AppShell() {
     [location.pathname, isAdmin],
     session !== null && isAdmin,
   )
+  const overtimePendingQuery = useQuery(
+    () => fetchOvertimeRequests({ status: "PENDING", page: 1, size: 1 }),
+    [location.pathname, isAdmin],
+    session !== null && isAdmin,
+  )
   useRequestsChanged(pendingQuery.reload)
+  useRequestsChanged(overtimePendingQuery.reload)
 
   if (loading) {
     return (
@@ -63,8 +73,11 @@ export function AppShell() {
     )
   }
   if (!session) return <Navigate to="/login" replace />
+  if (session.mustChangePassword) return <Navigate to="/change-password" replace />
 
-  const pendingCount = isAdmin ? (pendingQuery.data?.total ?? 0) : 0
+  const pendingCount = isAdmin
+    ? (pendingQuery.data?.total ?? 0) + (overtimePendingQuery.data?.total ?? 0)
+    : 0
   const displayName = isAdmin
     ? (session.name ?? "系统管理员")
     : (session.name ?? session.username)
@@ -76,6 +89,7 @@ export function AppShell() {
 
   const desktopNav: NavItem[] = isAdmin
     ? [
+        { to: "/dashboard", label: "工作台", shortLabel: "工作", icon: LayoutDashboard },
         {
           to: "/approvals",
           label: "审批队列",
@@ -127,7 +141,7 @@ export function AppShell() {
                 to={item.to}
                 className={({ isActive }) =>
                   cn(
-                    "group relative flex h-9 items-center gap-2.5 rounded-lg border border-transparent px-2.5 text-[13px] font-medium outline-none transition-[background-color,color,transform] duration-150 ease-out-strong focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]",
+                    "group relative flex h-9 items-center gap-2.5 rounded-lg border border-transparent px-2.5 text-[13px] font-medium outline-none transition-[background-color,color,transform,scale] duration-150 ease-out-strong focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]",
                     isActive
                       ? "border-border bg-card text-foreground shadow-[0_1px_2px_rgba(28,29,32,0.05)]"
                       : "text-muted-foreground hover:bg-[#eceae4] hover:text-foreground",
@@ -175,7 +189,17 @@ export function AppShell() {
                 </p>
               </div>
             </div>
-            <div className="mt-3 flex items-center gap-1 border-t pt-2">
+            <div className="mt-3 grid grid-cols-2 gap-1 border-t pt-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-8 flex-1 justify-start px-2 text-[12px] text-muted-foreground hover:text-foreground"
+                onClick={() => setPasswordOpen(true)}
+              >
+                <KeyRound className="size-3.5" aria-hidden="true" />
+                修改密码
+              </Button>
               <Button
                 type="button"
                 variant="ghost"
@@ -228,6 +252,10 @@ export function AppShell() {
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuGroup>
+                    <DropdownMenuItem onSelect={() => setPasswordOpen(true)}>
+                      <KeyRound aria-hidden="true" />
+                      修改密码
+                    </DropdownMenuItem>
                     <DropdownMenuItem variant="destructive" disabled={loggingOut} onSelect={handleLogout}>
                       <LogOut aria-hidden="true" />
                       {loggingOut ? "正在退出…" : "退出登录"}
@@ -252,8 +280,8 @@ export function AppShell() {
       >
         <div
           className={cn(
-            "mx-auto grid h-16 max-w-lg items-stretch px-2",
-            bottomNav.length === 4 ? "grid-cols-4" : "grid-cols-3",
+            "mx-auto grid h-16 max-w-lg items-stretch px-1",
+            bottomNav.length === 5 ? "grid-cols-5" : "grid-cols-3",
           )}
         >
           {bottomNav.map((item) => (
@@ -292,6 +320,8 @@ export function AppShell() {
           ))}
         </div>
       </nav>
+
+      <ChangePasswordDialog open={passwordOpen} onOpenChange={setPasswordOpen} />
     </div>
   )
 }
